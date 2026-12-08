@@ -1,0 +1,20 @@
+{
+  "name": "ultimate-economy-bot",
+  "version": "0.2.0",
+  "description": "Bot Discord tout-en-un : économie, bourse, crypto, casino, modération, tickets, niveaux, administration.",
+  "private": true,
+  "main": "src/index.js",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node src/index.js",
+    "deploy": "node scripts/deploy-commands.js",
+    "migrate": "node scripts/migrate.js",
+    "backup": "node scripts/backup.js",
+    "schema": "node scripts/build-schema.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.0"
+  }
+}
