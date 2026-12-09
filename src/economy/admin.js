@@ -5,16 +5,6 @@ const { assertAmount } = require('../utils/amounts');
 module.exports = function createEconomyAdmin(ctx) {
   const { db, accounts, audit } = ctx;
 
-  async function give(guildId, actorId, userId, amount) {
-    assertAmount(amount);
-    const r = await db.transaction(async () => {
-      const res = await accounts.adjust(guildId, userId, { wallet: amount }, { type: 'admin_give', counterpartyId: actorId, note: 'Ajout par un administrateur' });
-      await audit.log(guildId, actorId, 'economy.give', { userId, amount });
-      return res;
-    });
-    return r;
-  }
-
   async function take(guildId, actorId, userId, amount) {
     assertAmount(amount);
     return db.transaction(async () => {
@@ -40,5 +30,5 @@ module.exports = function createEconomyAdmin(ctx) {
     });
   }
 
-  return { give, take, resetUser };
+  return { take, resetUser };
 };

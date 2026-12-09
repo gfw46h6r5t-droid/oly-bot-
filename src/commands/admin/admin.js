@@ -22,8 +22,6 @@ module.exports = {
       .addStringOption((o) => o.setName('value').setDescription('Nouvelle valeur').setRequired(true)))
     .addSubcommand((s) => s.setName('log-channel').setDescription('Définit le salon des logs')
       .addChannelOption((o) => o.setName('channel').setDescription('Salon textuel').setRequired(true)))
-    .addSubcommand((s) => s.setName('give').setDescription('Donne de l\'argent à un membre')
-      .addUserOption(user).addIntegerOption((o) => o.setName('amount').setDescription('Montant').setRequired(true).setMinValue(1)))
     .addSubcommand((s) => s.setName('take').setDescription('Retire de l\'argent liquide à un membre')
       .addUserOption(user).addIntegerOption((o) => o.setName('amount').setDescription('Montant').setRequired(true).setMinValue(1)))
     .addSubcommand((s) => s.setName('reset-user').setDescription('Réinitialise totalement le compte d\'un membre').addUserOption(user))
@@ -105,11 +103,6 @@ module.exports = {
         if (!ch.isTextBased?.()) throw new UserError('Choisis un salon textuel.');
         await ctx.settings.set(g, 'channels.logChannelId', ch.id, actor);
         return ok('Salon des logs', `Les événements économiques seront publiés dans <#${ch.id}>.`);
-      }
-      case 'give': {
-        const u = target();
-        const r = await ctx.ecoAdmin.give(g, actor, u.id, interaction.options.getInteger('amount', true));
-        return ok('Argent ajouté', `<@${u.id}> a maintenant ${money(eco, r.wallet)} en liquide.`);
       }
       case 'take': {
         const u = target();

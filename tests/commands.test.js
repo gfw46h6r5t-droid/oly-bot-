@@ -140,15 +140,16 @@ test('/leaderboard, /profile, /help', async () => {
   assert.doesNotMatch((await run(ctx, 'help', { user: A })).text(), /\/balance/);
 });
 
-test('/admin : réservé aux admins, config, give, boutique, métiers', async () => {
+test('/admin : réservé aux admins, config, boutique, métiers (pas de commande give)', async () => {
   const ctx = await makeCtx();
-  await assert.rejects(run(ctx, 'admin', { user: A, sub: 'give', options: { user: B, amount: 5 } }), /administrateurs/);
+  assert.ok(!commands.get('admin').data.toJSON().options.some((o) => o.name === 'give'), 'la commande give n\'existe plus');
+  await assert.rejects(run(ctx, 'admin', { user: A, sub: 'take', options: { user: B, amount: 5 } }), /administrateurs/);
   const adm = { user: A, admin: true };
   assert.match((await run(ctx, 'admin', { ...adm, sub: 'config-view' })).text(), /Configuration/);
   assert.match((await run(ctx, 'admin', { ...adm, sub: 'config-set', options: { key: 'economy.dailyAmount', value: '999' } })).text(), /999/);
   await assert.rejects(run(ctx, 'admin', { ...adm, sub: 'config-set', options: { key: 'economy.dailyAmount', value: 'abc' } }), /numérique/);
   assert.match((await run(ctx, 'admin', { ...adm, sub: 'log-channel', options: { channel: '123456789012345678' } })).text(), /logs/);
-  assert.match((await run(ctx, 'admin', { ...adm, sub: 'give', options: { user: B, amount: 500 } })).text(), /Argent ajouté/);
+  await ctx.accounts.adjust(G, B, { wallet: 500 }, { type: 'test' });
   assert.equal((await ctx.accounts.getAccount(G, B)).wallet, 1500);
   assert.match((await run(ctx, 'admin', { ...adm, sub: 'take', options: { user: B, amount: 100 } })).text(), /retiré/);
   assert.match((await run(ctx, 'admin', { ...adm, sub: 'item-add', options: { name: 'Épée', price: 300, stock: 3 } })).text(), /Objet ajouté/);
