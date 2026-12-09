@@ -97,6 +97,12 @@ module.exports = function createLoans(ctx) {
           summary.holdings = sold.items;
           summary.itemValue += sold.value;
         }
+        if (owed > 0 && ctx.property) { // puis l'immobilier et les véhicules
+          const sold = await ctx.property.seize(g, u, owed, eco.loanSeizeItemPct);
+          owed -= sold.value;
+          summary.properties = sold.items;
+          summary.itemValue += sold.value;
+        }
         if (owed < 0) { // trop-perçu : la différence est rendue en liquide
           await accounts.adjust(g, u, { wallet: -owed }, { type: 'refund', note: `Rendu de monnaie saisie #${loanId}` });
           owed = 0;

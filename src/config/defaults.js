@@ -2,7 +2,7 @@
 // Valeurs par défaut de la configuration d'un serveur (fusionnées avec les réglages enregistrés).
 module.exports = {
   modules: {
-    economy: true, stocks: true, crypto: true, casino: true,
+    economy: true, stocks: true, crypto: true, casino: true, property: true,
     moderation: true, tickets: true, levels: true,
   },
   roles: { adminRoleIds: [], modRoleIds: [], supportRoleIds: [] },
@@ -12,6 +12,16 @@ module.exports = {
     cryptoFeePct: 1.5,
     maxOpenOrders: 10,
     orderExpiryDays: 7,
+    blockWhileIndebted: true,
+  },
+  property: {
+    maxProperties: 8,
+    maxCars: 5,
+    buyTaxPct: 3,
+    sellFeePct: 5,
+    carSellFeePct: 10,
+    rentMaxDays: 7,
+    rentMultiplierPct: 100,
     blockWhileIndebted: true,
   },
   casino: {

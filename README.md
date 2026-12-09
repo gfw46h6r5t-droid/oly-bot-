@@ -7,8 +7,9 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 - **Étape 3a — Bourse et crypto** : 6 actions et 4 cryptos fictives par défaut, cours simulés toutes les 5 min, ordres limites, dividendes, événements de marché, graphiques, administration.
 
 - **Étape 3b — Casino** : `/casino` — pile ou face, dés, roulette, machines à sous (jackpot communautaire 💎), courses de chevaux, coffres mystères, blackjack, vidéo poker, crash (boutons interactifs), loterie à tirage automatique, stats, historique, classement ; limites de mise/pertes sur 24 h, blocage si prêt en cours, aléa sécurisé, parties interrompues remboursées au redémarrage ; `/admin-casino`.
+- **Étape 4 — Immobilier et patrimoine** : `/property` — catalogue de 14 biens (appartements, maisons, boutiques, voitures), achat avec taxe, revente avec frais, loyers journaliers à collecter (plafonnés), valeurs qui évoluent chaque jour (tendance + volatilité, voitures qui se déprécient), graphique, patrimoine total (`/property networth`) et classement des fortunes ; biens saisissables en cas de prêt impayé ; `/admin-property`.
 
-Prochaines étapes : immobilier/patrimoine → modération/AutoMod → tickets/niveaux/stats → panel admin + dashboard web.
+Prochaines étapes : modération/AutoMod → tickets/niveaux/stats → panel admin + dashboard web.
 
 ## Commandes disponibles
 
@@ -61,7 +62,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (81 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (94 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

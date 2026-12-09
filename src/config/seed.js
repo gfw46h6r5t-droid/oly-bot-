@@ -31,3 +31,21 @@ module.exports = {
     { symbol: 'MEME', name: 'MemeCoin', price: 0.042, supply: 5000000000, vol: 14, liquidity: 200000, description: 'Très volatile : à manier avec prudence.' },
   ],
 };
+
+/** Catalogue immobilier par défaut : prix, loyer et entretien par jour (% de la valeur), tendance et volatilité quotidiennes. */
+module.exports.properties = [
+  { kind: 'apartment', emoji: '🏢', name: 'Studio', description: 'Un petit studio en centre-ville.', price: 20000, rent: 0.5, upkeep: 0.1, drift: 0.02, vol: 0.7 },
+  { kind: 'apartment', emoji: '🏙️', name: 'Appartement T3', description: 'Trois pièces lumineuses près du métro.', price: 55000, rent: 0.5, upkeep: 0.1, drift: 0.02, vol: 0.7 },
+  { kind: 'apartment', emoji: '🌆', name: 'Penthouse', description: 'Le dernier étage, vue panoramique.', price: 220000, rent: 0.45, upkeep: 0.12, drift: 0.03, vol: 0.9, stock: 3 },
+  { kind: 'house', emoji: '🏡', name: 'Maison de campagne', description: 'Une maison paisible avec jardin.', price: 120000, rent: 0.4, upkeep: 0.1, drift: 0.03, vol: 0.9 },
+  { kind: 'house', emoji: '🏠', name: 'Villa moderne', description: 'Architecte, piscine et grande baie vitrée.', price: 450000, rent: 0.4, upkeep: 0.12, drift: 0.03, vol: 1, stock: 5 },
+  { kind: 'house', emoji: '🏰', name: 'Manoir', description: 'Un domaine historique, très prisé.', price: 1500000, rent: 0.35, upkeep: 0.15, drift: 0.04, vol: 1.1, stock: 2 },
+  { kind: 'shop', emoji: '🥖', name: 'Boulangerie', description: 'Une boulangerie de quartier fidèle.', price: 90000, rent: 0.7, upkeep: 0.15, drift: 0.02, vol: 1.1 },
+  { kind: 'shop', emoji: '👗', name: 'Boutique de mode', description: 'Une adresse tendance en centre commercial.', price: 250000, rent: 0.7, upkeep: 0.2, drift: 0.02, vol: 1.4, stock: 4 },
+  { kind: 'shop', emoji: '🛒', name: 'Supermarché', description: 'Un supermarché très fréquenté.', price: 900000, rent: 0.65, upkeep: 0.2, drift: 0.03, vol: 1.3, stock: 2 },
+  { kind: 'car', emoji: '🚗', name: 'Citadine', description: 'Économique et pratique.', price: 8000, rent: 0, upkeep: 0, drift: -0.12, vol: 0.3, floor: 25 },
+  { kind: 'car', emoji: '🚙', name: 'Berline', description: 'Confortable pour la route.', price: 25000, rent: 0, upkeep: 0, drift: -0.12, vol: 0.3, floor: 25 },
+  { kind: 'car', emoji: '🚐', name: 'SUV', description: 'Spacieux et robuste.', price: 60000, rent: 0, upkeep: 0, drift: -0.12, vol: 0.3, floor: 25 },
+  { kind: 'car', emoji: '🏎️', name: 'Sportive', description: 'Performance et style.', price: 180000, rent: 0, upkeep: 0, drift: -0.1, vol: 0.4, floor: 30 },
+  { kind: 'car', emoji: '🚘', name: 'Supercar', description: 'Pièce de collection ultra-rare.', price: 750000, rent: 0, upkeep: 0, drift: 0.01, vol: 0.8, floor: 40, stock: 3 },
+];

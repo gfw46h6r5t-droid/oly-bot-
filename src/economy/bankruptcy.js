@@ -26,6 +26,7 @@ module.exports = function createBankruptcy(ctx) {
           : 'Tu peux encore payer tes dettes : la faillite n\'est pas autorisée.');
       }
       if (ctx.market) await ctx.market.wipeUser(guildId, userId);
+      if (ctx.property) await ctx.property.wipeUser(guildId, userId);
       const acc = await accounts.getAccount(guildId, userId);
       if (acc.wallet + acc.bank > 0) {
         await accounts.adjust(guildId, userId, { wallet: -acc.wallet, bank: -acc.bank }, { type: 'bankruptcy', note: 'Liquidation des actifs' });

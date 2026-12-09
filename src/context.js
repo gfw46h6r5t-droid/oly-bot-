@@ -14,6 +14,7 @@ const createBanking = require('./economy/banking');
 const createEconomyAdmin = require('./economy/admin');
 const createMarket = require('./market/market');
 const createCasino = require('./casino/casino');
+const createProperty = require('./property/property');
 const createLive = require('./casino/live');
 
 /**
@@ -37,6 +38,7 @@ function createContext({ db, now = () => Date.now() }) {
   ctx.ecoAdmin = createEconomyAdmin(ctx);
   ctx.market = createMarket(ctx);
   ctx.casino = createCasino(ctx);
+  ctx.property = createProperty(ctx);
   ctx.live = createLive(ctx);
   return ctx;
 }

@@ -15,7 +15,7 @@ function createNotifier(client, ctx) {
 
     for (const e of events) {
       if (e.type === 'seizure') {
-        const items = e.items.map((i) => `${i.quantity}× ${i.name}`).join(', ') || 'aucun';
+        const items = [...e.items.map((i) => `${i.quantity}× ${i.name}`), ...(e.holdings ?? []).map((h) => `${h.label} ${h.symbol}`), ...(e.properties ?? []).map((p) => p.name)].join(', ') || 'aucun';
         lines.push(`📜 Prêt #${e.loanId} échu pour <@${e.userId}> : saisie de ${moneyPlain(eco, e.wallet + e.bank)} (objets : ${items}). Reste dû : ${moneyPlain(eco, e.remaining)}.`);
         const roles = e.items.map((i) => i.roleId).filter(Boolean);
         await tryRoles(guild, e.userId, roles, 'remove');
