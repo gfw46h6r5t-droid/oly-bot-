@@ -27,6 +27,8 @@ const env = {
   backupIntervalHours: int(process.env.BACKUP_INTERVAL_HOURS, 6),
   backupKeep: int(process.env.BACKUP_KEEP, 28),
   autoDeployCommands: process.env.AUTO_DEPLOY_COMMANDS !== 'false',
+  anthropicKey: process.env.ANTHROPIC_API_KEY || '',
+  anthropicModel: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
   logLevel: process.env.LOG_LEVEL || 'info',
   ownerIds: list(process.env.BOT_OWNER_IDS),
   onRailway: Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_VOLUME_MOUNT_PATH),

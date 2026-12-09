@@ -3,7 +3,7 @@
 module.exports = {
   modules: {
     economy: true, stocks: true, crypto: true, casino: true, property: true, welcome: true,
-    moderation: true, tickets: true, levels: true,
+    moderation: true, tickets: true, levels: true, chat: true,
   },
   roles: { adminRoleIds: [], modRoleIds: [], supportRoleIds: [] },
   channels: { logChannelId: null, transactionLogChannelId: null, modLogChannelId: null },
@@ -31,6 +31,16 @@ module.exports = {
     useEmbed: true,
     title: '👋 Au revoir',
     imageUrl: null,
+  },
+  chat: {
+    enabled: true,
+    triggerWord: 'oly',
+    replyToMentions: true,
+    channelIds: [],
+    cooldownSec: 8,
+    maxPerHour: 120,
+    contextMessages: 8,
+    persona: '',
   },
   tickets: {
     categoryChannelId: null,

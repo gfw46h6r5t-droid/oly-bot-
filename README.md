@@ -13,6 +13,8 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Tickets et signalements** : `/ticket panel` publie un panneau (boutons ou menu) ; formulaire sujet/détails, salon privé (membre + support), prise en charge, ajout/retrait de membres, fermeture avec raison, transcription HTML (salon de logs + message privé), réouverture, suppression. Catégories personnalisables (`/ticket category-add`, rôle et message d'accueil dédiés). Réglages : `/ticket config` (catégorie Discord, logs, signalements, maximum par membre) et `/ticket support` (rôles de support). `/report` signale un membre ou un message (boutons Résolu/Classer pour l'équipe).
 
+- **Chat « Oly »** : quand quelqu'un écrit « oly » (ou mentionne le bot / répond à l'un de ses messages), le bot répond avec une vraie réponse générée par IA, adaptée au message et à la discussion récente (insultes comprises : répartie, sans dérapage). Nécessite la variable Railway `ANTHROPIC_API_KEY` (facultative : `ANTHROPIC_MODEL`). Réglages : `/oly` (salons, personnalité, mot déclencheur, délai, activation).
+
 Prochaines étapes : niveaux/stats → panel admin + dashboard web.
 
 ## Commandes disponibles
@@ -66,7 +68,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (153 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (162 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

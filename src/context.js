@@ -19,13 +19,15 @@ const createModeration = require('./moderation/moderation');
 const createTickets = require('./tickets/tickets');
 const { createAutomod } = require('./moderation/automod');
 const { createProtection } = require('./moderation/protection');
+const { createChat } = require('./chat/chat');
+const { createLlm } = require('./chat/llm');
 const createLive = require('./casino/live');
 
 /**
  * Construit le contexte applicatif : tous les services partagent la même base et la même horloge.
  * `now` est injectable pour les tests.
  */
-function createContext({ db, now = () => Date.now() }) {
+function createContext({ db, now = () => Date.now(), llm = createLlm() }) {
   const ctx = { db, now };
   ctx.settings = createSettings(ctx);
   ctx.audit = createAudit(ctx);
@@ -47,6 +49,7 @@ function createContext({ db, now = () => Date.now() }) {
   ctx.tickets = createTickets(ctx);
   ctx.automod = createAutomod();
   ctx.protection = createProtection();
+  ctx.chat = createChat(ctx, { llm });
   ctx.live = createLive(ctx);
   return ctx;
 }

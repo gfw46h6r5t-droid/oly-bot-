@@ -66,7 +66,7 @@ function coerce(key, raw) {
       if (!def.values.includes(s)) throw new UserError(`Valeurs possibles : ${def.values.join(', ')}.`);
       return s;
     default:
-      if (!s || s.length > (def.max ?? 100)) throw new UserError(`Texte de 1 à ${def.max ?? 100} caractères attendu.`);
+      if ((!s && def.min !== 0) || s.length > (def.max ?? 100)) throw new UserError(`Texte de 1 à ${def.max ?? 100} caractères attendu.`);
       return s;
   }
 }
