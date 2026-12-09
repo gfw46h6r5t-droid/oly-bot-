@@ -27,27 +27,29 @@ async function main() {
   const ctx = createContext({ db });
   const refunded = await ctx.casino.recoverSessions();
   if (refunded) log.warn(`${refunded} partie(s) de casino interrompue(s) remboursée(s).`);
-  const client = new Client({
-    // Intents non privilégiés uniquement pour le moment. Les modules Modération / Niveaux
-    // ajouteront GuildMembers et MessageContent (à activer sur le portail développeur).
-    intents: [GatewayIntentBits.Guilds],
-    partials: [Partials.Channel],
-    allowedMentions: { parse: [] },
-  });
-  client.ctx = ctx;
-  client.commands = loadCommands();
-  client.scheduler = createScheduler(ctx, {
-    onEvent: createNotifier(client, ctx),
-    backup: { dir: env.backupDir, keep: env.backupKeep, intervalMs: env.backupIntervalHours * 3_600_000 },
-  });
+  const FULL_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent];
+  const BASE_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages];
+  const commands = loadCommands();
+  const events = fs.readdirSync(path.join(__dirname, 'events')).filter((f) => f.endsWith('.js')).map((f) => require(path.join(__dirname, 'events', f)));
 
-  for (const file of fs.readdirSync(path.join(__dirname, 'events')).filter((f) => f.endsWith('.js'))) {
-    const event = require(path.join(__dirname, 'events', file));
-    client[event.once ? 'once' : 'on'](event.name, (...args) => event.execute(...args, client));
+  /** Construit un client. `limited` = intents privilégiés indisponibles (modération réduite). */
+  function buildClient(intents, limited) {
+    const c = new Client({ intents, partials: [Partials.Channel], allowedMentions: { parse: [] } });
+    c.ctx = ctx;
+    c.limited = limited;
+    c.commands = commands;
+    c.scheduler = createScheduler(ctx, {
+      onEvent: createNotifier(c, ctx),
+      backup: { dir: env.backupDir, keep: env.backupKeep, intervalMs: env.backupIntervalHours * 3_600_000 },
+    });
+    for (const event of events) c[event.once ? 'once' : 'on'](event.name, (...args) => event.execute(...args, c));
+    c.on('error', (err) => log.error('Erreur client Discord', err));
+    c.on('warn', (m) => log.warn(m));
+    return c;
   }
+  let client = buildClient(FULL_INTENTS, false);
+  setInterval(() => { ctx.automod.sweep(Date.now()); ctx.protection.sweep(Date.now()); }, 5 * 60_000).unref();
 
-  client.on('error', (err) => log.error('Erreur client Discord', err));
-  client.on('warn', (m) => log.warn(m));
   process.on('unhandledRejection', (err) => log.error('unhandledRejection', err));
   process.on('uncaughtException', (err) => log.error('uncaughtException', err));
 
@@ -65,7 +67,16 @@ async function main() {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
 
-  await client.login(env.token);
+  try {
+    await client.login(env.token);
+  } catch (err) {
+    if (!/disallowed intents|DisallowedIntents/i.test(`${err?.code} ${err?.message}`)) throw err;
+    // Intents privilégiés non activés sur le portail développeur : on démarre quand même (sans AutoMod/anti-raid complets).
+    log.warn('Intents privilégiés non activés : démarrage en mode limité. Active « Server Members Intent » et « Message Content Intent » (portail développeur → Bot) puis redémarre.');
+    await client.destroy().catch(() => {});
+    client = buildClient(BASE_INTENTS, true);
+    await client.login(env.token);
+  }
 }
 
 main().catch((err) => {

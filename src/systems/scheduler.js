@@ -35,6 +35,11 @@ function createScheduler(ctx, { onEvent = () => {}, backup = null } = {}) {
     }
     for (const e of await ctx.market.tick(guildId)) events.push(e);
     for (const e of await ctx.property.tick(guildId)) events.push(e);
+    for (const c of await ctx.moderation.dueUnbans(guildId)) {
+      await ctx.moderation.close(guildId, c.user_id, 'ban');
+      await ctx.moderation.record(guildId, { userId: c.user_id, action: 'unban', reason: 'Fin du bannissement temporaire', auto: true });
+      events.push({ type: 'unban_due', userId: c.user_id, caseId: c.id });
+    }
     const draw = await ctx.casino.lotteryDraw(guildId);
     if (draw) events.push(draw);
     if (events.length) await onEvent(guildId, events);

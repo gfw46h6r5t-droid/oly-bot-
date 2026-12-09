@@ -12,11 +12,16 @@ const { jobAutocomplete, itemAutocomplete } = require('../economy/_helpers');
 const name = (o, ac = false) => o.setName('name').setDescription('Nom').setRequired(true).setAutocomplete(ac);
 const user = (o) => o.setName('user').setDescription('Le membre').setRequired(true);
 
+const SECTIONS = [['Économie', 'economy'], ['Bourse et crypto', 'market'], ['Casino', 'casino'], ['Immobilier', 'property'], ['Modération', 'moderation'],
+  ['AutoMod', 'automod'], ['Rôles et salons', 'roles'], ['Modules', 'modules']];
+const show = (v) => (Array.isArray(v) ? (v.length ? v.join(', ') : 'aucun') : typeof v === 'boolean' ? (v ? 'oui' : 'non') : v ?? '—');
+
 module.exports = {
   module: 'admin',
   data: new SlashCommandBuilder().setName('admin').setDescription('Administration du bot (réservé aux administrateurs)')
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
-    .addSubcommand((s) => s.setName('config-view').setDescription('Affiche la configuration actuelle'))
+    .addSubcommand((s) => s.setName('config-view').setDescription('Affiche la configuration (par section)')
+      .addStringOption((o) => o.setName('section').setDescription('Section à afficher').setRequired(false).addChoices(...SECTIONS.map(([name, value]) => ({ name, value })))))
     .addSubcommand((s) => s.setName('config-set').setDescription('Modifie un réglage')
       .addStringOption((o) => o.setName('key').setDescription('Réglage').setRequired(true).setAutocomplete(true))
       .addStringOption((o) => o.setName('value').setDescription('Nouvelle valeur').setRequired(true)))
@@ -78,25 +83,28 @@ module.exports = {
     switch (sub) {
       case 'config-view': {
         const cfg = await ctx.settings.get(g);
-        const e = embeds.info(`${icons.gear} Configuration`);
-        const entries = Object.entries(ctx.settings.schema).map(([k, d]) => {
-          const v = ctx.settings.getPath(cfg, k);
-          return `${d.label} — \`${k}\` : **${typeof v === 'boolean' ? (v ? 'oui' : 'non') : v ?? '—'}**`;
-        });
+        const section = interaction.options.getString('section');
+        const keys = Object.keys(ctx.settings.schema);
+        const inSection = (k) => (section === 'roles' ? k.startsWith('roles.') || k.startsWith('channels.') : k.startsWith(`${section}.`));
+        if (!section) {
+          const lines = SECTIONS.map(([name, v]) => `**${name}** — ${keys.filter((k) => (v === 'roles' ? k.startsWith('roles.') || k.startsWith('channels.') : k.startsWith(`${v}.`))).length} réglages`);
+          return send(interaction, ephemeral({ embeds: [embeds.info(`${icons.gear} Configuration`, `${lines.join('\n')}\n\nAffiche une section avec \`/admin config-view section:…\`, modifie avec \`/admin config-set\`.`)] }));
+        }
+        const e = embeds.info(`${icons.gear} Configuration · ${SECTIONS.find(([, v]) => v === section)?.[0] ?? section}`);
         let chunk = '';
         let i = 1;
-        for (const line of entries) {
+        for (const k of keys.filter(inSection)) {
+          const line = `${ctx.settings.schema[k].label} — \`${k}\` : **${String(show(ctx.settings.getPath(cfg, k))).slice(0, 120)}**\n`;
           if ((chunk + line).length > 950) { e.addFields({ name: `Réglages ${i}`, value: chunk }); i += 1; chunk = ''; }
-          chunk += `${line}\n`;
+          chunk += line;
         }
         if (chunk) e.addFields({ name: `Réglages ${i}`, value: chunk });
-        e.addFields({ name: 'Modifier', value: 'Utilise `/admin config-set`.' });
-        return send(interaction, ephemeral({ embeds: [e] }));
+        return send(interaction, ephemeral({ embeds: [e.setFooter({ text: 'Modifier : /admin config-set' })] }));
       }
       case 'config-set': {
         const key = interaction.options.getString('key', true);
         const v = await ctx.settings.set(g, key, interaction.options.getString('value', true), actor);
-        return ok('Réglage modifié', `\`${key}\` = **${typeof v === 'boolean' ? (v ? 'oui' : 'non') : v}**`);
+        return ok('Réglage modifié', `\`${key}\` = **${show(v)}**`);
       }
       case 'log-channel': {
         const ch = interaction.options.getChannel('channel', true);

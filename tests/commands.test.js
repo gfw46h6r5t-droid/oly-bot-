@@ -146,6 +146,8 @@ test('/admin : réservé aux admins, config, boutique, métiers (pas de commande
   await assert.rejects(run(ctx, 'admin', { user: A, sub: 'take', options: { user: B, amount: 5 } }), /administrateurs/);
   const adm = { user: A, admin: true };
   assert.match((await run(ctx, 'admin', { ...adm, sub: 'config-view' })).text(), /Configuration/);
+  assert.match((await run(ctx, 'admin', { ...adm, sub: 'config-view', options: { section: 'automod' } })).text(), /AutoMod/);
+  assert.match((await run(ctx, 'admin', { ...adm, sub: 'config-set', options: { key: 'automod.bannedWords', value: 'Foo, bar' } })).text(), /foo, bar/);
   assert.match((await run(ctx, 'admin', { ...adm, sub: 'config-set', options: { key: 'economy.dailyAmount', value: '999' } })).text(), /999/);
   await assert.rejects(run(ctx, 'admin', { ...adm, sub: 'config-set', options: { key: 'economy.dailyAmount', value: 'abc' } }), /numérique/);
   assert.match((await run(ctx, 'admin', { ...adm, sub: 'log-channel', options: { channel: '123456789012345678' } })).text(), /logs/);

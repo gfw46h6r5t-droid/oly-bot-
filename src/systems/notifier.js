@@ -23,6 +23,8 @@ function createNotifier(client, ctx) {
         lines.push(`🏢 **${e.company.name}** n'a pas pu payer ses salariés (impayé n°${e.missed}).`);
       } else if (e.type === 'company_bankrupt') {
         lines.push(`💥 **${e.company.name}** est en faillite ; ${e.staff.length} salarié(s) libéré(s).`);
+      } else if (e.type === 'unban_due') {
+        try { await guild?.members.unban(e.userId, 'Fin du bannissement temporaire'); lines.push(`🔓 Bannissement temporaire terminé : <@${e.userId}> (dossier n°${e.caseId}).`); } catch (err) { lines.push(`⚠️ Débannissement automatique impossible pour <@${e.userId}> : ${err.message}`); }
       } else if (e.type === 'lottery') {
         lines.push(`🎟️ Loterie n°${e.roundId} : <@${e.winnerId}> remporte ${moneyPlain(eco, e.prize)} (${e.tickets} tickets, ${e.players} joueurs).`);
         await dm(e.winnerId, embeds.success('🎟️ Tu as gagné à la loterie !', `${moneyPlain(eco, e.prize)} ont été versés sur ton compte bancaire.`));

@@ -53,9 +53,9 @@ if (!real) {
     AttachmentBuilder: class { constructor(buf, o) { this.buf = buf; this.name = o?.name; } },
     EmbedBuilder: fluent(), ActionRowBuilder: fluent(), ButtonBuilder: fluent(),
     ButtonStyle: { Primary: 1, Secondary: 2, Success: 3, Danger: 4 },
-    PermissionFlagsBits: { Administrator: 8n },
+    PermissionFlagsBits: { Administrator: 8n, KickMembers: 2n, BanMembers: 4n, ManageChannels: 16n, ManageMessages: 8192n, ManageNicknames: 134217728n, ManageRoles: 268435456n, ModerateMembers: 1099511627776n },
     MessageFlags: { Ephemeral: 64 },
-    GatewayIntentBits: { Guilds: 1 }, Partials: { Channel: 0 },
+    GatewayIntentBits: { Guilds: 1, GuildMembers: 2, GuildMessages: 512, MessageContent: 32768 }, Partials: { Channel: 0 },
     Client: class {}, REST: class {}, Routes: {}, Chain,
   };
   const orig = Module._load;

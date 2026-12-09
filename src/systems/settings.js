@@ -42,6 +42,18 @@ function coerce(key, raw) {
     case 'snowflake':
       if (!/^\d{17,20}$/.test(s)) throw new UserError('Identifiant Discord invalide.');
       return s;
+    case 'snowflakes': {
+      const ids = s.toLowerCase() === 'aucun' || s === '' ? [] : s.split(/[\s,;]+/).filter(Boolean);
+      if (ids.some((id) => !/^\d{17,20}$/.test(id))) throw new UserError('Identifiants Discord invalides (séparés par des virgules, ou « aucun »).');
+      if (ids.length > 50) throw new UserError('50 identifiants maximum.');
+      return [...new Set(ids)];
+    }
+    case 'list': {
+      const items = s.toLowerCase() === 'aucun' || s === '' ? [] : s.split(/[,;\n]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+      if (items.some((x) => x.length > 60)) throw new UserError('60 caractères maximum par élément.');
+      if (items.length > 300) throw new UserError('300 éléments maximum.');
+      return [...new Set(items)];
+    }
     case 'enum':
       if (!def.values.includes(s)) throw new UserError(`Valeurs possibles : ${def.values.join(', ')}.`);
       return s;
