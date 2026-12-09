@@ -2,7 +2,7 @@
 // Valeurs par défaut de la configuration d'un serveur (fusionnées avec les réglages enregistrés).
 module.exports = {
   modules: {
-    economy: true, stocks: true, crypto: true, casino: true, property: true,
+    economy: true, stocks: true, crypto: true, casino: true, property: true, welcome: true,
     moderation: true, tickets: true, levels: true,
   },
   roles: { adminRoleIds: [], modRoleIds: [], supportRoleIds: [] },
@@ -13,6 +13,24 @@ module.exports = {
     maxOpenOrders: 10,
     orderExpiryDays: 7,
     blockWhileIndebted: true,
+  },
+  welcome: {
+    enabled: false,
+    channelId: null,
+    message: 'Bienvenue {user} sur **{server}** ! Tu es notre {count}ᵉ membre. 🎉',
+    useEmbed: true,
+    title: '👋 Bienvenue !',
+    imageUrl: null,
+    dmEnabled: false,
+    dmMessage: 'Bienvenue sur **{server}**, {username} ! Passe lire les règles et présente-toi. 🙂',
+  },
+  goodbye: {
+    enabled: false,
+    channelId: null,
+    message: '**{username}** a quitté **{server}**. Nous sommes maintenant {count} membres.',
+    useEmbed: true,
+    title: '👋 Au revoir',
+    imageUrl: null,
   },
   moderation: {
     warnExpireDays: 30,

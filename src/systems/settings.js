@@ -39,7 +39,15 @@ function coerce(key, raw) {
       if (def.max != null && n > def.max) throw new UserError(`Maximum : ${def.max}.`);
       return n;
     }
+    case 'url': {
+      if (s.toLowerCase() === 'aucun') return null;
+      let u;
+      try { u = new URL(s); } catch { throw new UserError('Adresse invalide (https://…) ou « aucun ».'); }
+      if (u.protocol !== 'https:' || s.length > 500) throw new UserError('Une adresse https:// de 500 caractères maximum est attendue.');
+      return u.toString();
+    }
     case 'snowflake':
+      if (s.toLowerCase() === 'aucun') return null;
       if (!/^\d{17,20}$/.test(s)) throw new UserError('Identifiant Discord invalide.');
       return s;
     case 'snowflakes': {

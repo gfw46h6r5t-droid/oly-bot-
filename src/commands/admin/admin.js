@@ -13,7 +13,9 @@ const name = (o, ac = false) => o.setName('name').setDescription('Nom').setRequi
 const user = (o) => o.setName('user').setDescription('Le membre').setRequired(true);
 
 const SECTIONS = [['Économie', 'economy'], ['Bourse et crypto', 'market'], ['Casino', 'casino'], ['Immobilier', 'property'], ['Modération', 'moderation'],
-  ['AutoMod', 'automod'], ['Rôles et salons', 'roles'], ['Modules', 'modules']];
+  ['AutoMod', 'automod'], ['Bienvenue et départ', 'welcome'], ['Rôles et salons', 'roles'], ['Modules', 'modules']];
+const PREFIXES = { roles: ['roles.', 'channels.'], welcome: ['welcome.', 'goodbye.'] };
+const prefixesOf = (section) => PREFIXES[section] ?? [`${section}.`];
 const show = (v) => (Array.isArray(v) ? (v.length ? v.join(', ') : 'aucun') : typeof v === 'boolean' ? (v ? 'oui' : 'non') : v ?? '—');
 
 module.exports = {
@@ -85,9 +87,9 @@ module.exports = {
         const cfg = await ctx.settings.get(g);
         const section = interaction.options.getString('section');
         const keys = Object.keys(ctx.settings.schema);
-        const inSection = (k) => (section === 'roles' ? k.startsWith('roles.') || k.startsWith('channels.') : k.startsWith(`${section}.`));
+        const inSection = (k) => prefixesOf(section).some((p) => k.startsWith(p));
         if (!section) {
-          const lines = SECTIONS.map(([name, v]) => `**${name}** — ${keys.filter((k) => (v === 'roles' ? k.startsWith('roles.') || k.startsWith('channels.') : k.startsWith(`${v}.`))).length} réglages`);
+          const lines = SECTIONS.map(([name, v]) => `**${name}** — ${keys.filter((k) => prefixesOf(v).some((p) => k.startsWith(p))).length} réglages`);
           return send(interaction, ephemeral({ embeds: [embeds.info(`${icons.gear} Configuration`, `${lines.join('\n')}\n\nAffiche une section avec \`/admin config-view section:…\`, modifie avec \`/admin config-set\`.`)] }));
         }
         const e = embeds.info(`${icons.gear} Configuration · ${SECTIONS.find(([, v]) => v === section)?.[0] ?? section}`);

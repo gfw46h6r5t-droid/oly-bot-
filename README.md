@@ -9,6 +9,7 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 - **Étape 3b — Casino** : `/casino` — pile ou face, dés, roulette, machines à sous (jackpot communautaire 💎), courses de chevaux, coffres mystères, blackjack, vidéo poker, crash (boutons interactifs), loterie à tirage automatique, stats, historique, classement ; limites de mise/pertes sur 24 h, blocage si prêt en cours, aléa sécurisé, parties interrompues remboursées au redémarrage ; `/admin-casino`.
 - **Étape 4 — Immobilier et patrimoine** : `/property` — catalogue de 14 biens (appartements, maisons, boutiques, voitures), achat avec taxe, revente avec frais, loyers journaliers à collecter (plafonnés), valeurs qui évoluent chaque jour (tendance + volatilité, voitures qui se déprécient), graphique, patrimoine total (`/property networth`) et classement des fortunes ; biens saisissables en cas de prêt impayé ; `/admin-property`.
 - **Étape 5 — Modération et AutoMod** : `/ban` `/kick` `/timeout` `/untimeout` `/warn` `/unwarn` `/warnings` `/clear` `/purge` `/lock` `/unlock` `/slowmode` `/nickname` `/role` (hiérarchie des rôles vérifiée, dossier de sanctions, sanctions automatiques par seuil d'avertissements, bannissements temporaires) ; AutoMod configurable règle par règle avec `/automod` (insultes, mots interdits, spam, flood, liens suspects, invitations, mentions, répétitions, publicité, caractères abusifs ; actions signaler / supprimer / avertir / sourdine / bannir) ; protections anti-raid, comptes récents et anti-suppression de salons/rôles.
+- **Bienvenue et départ** : `/welcome` — messages personnalisables à l'arrivée et au départ des membres (salon, texte avec variables `{user}` `{username}` `{server}` `{count}` `{date}` `{joined}`, cadre ou texte simple, titre, image, message privé de bienvenue, aperçu). Désactivés par défaut ; pas de bienvenue pendant un raid.
 
 Prochaines étapes : tickets/niveaux/stats → panel admin + dashboard web.
 
@@ -63,7 +64,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (122 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (131 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 
