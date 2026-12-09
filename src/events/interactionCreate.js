@@ -6,6 +6,7 @@ const { UserError } = require('../utils/errors');
 const { send, ephemeral } = require('../utils/discord');
 const { KeyedLock } = require('../utils/mutex');
 const { RateLimiter } = require('../utils/rateLimit');
+const tickets = require('../tickets/components');
 
 const locks = new KeyedLock();
 const limiter = new RateLimiter({ max: 6, windowMs: 10_000 }); // anti-spam : 6 commandes / 10 s
@@ -37,6 +38,10 @@ module.exports = {
       const cmd = commands.get(interaction.commandName);
       if (!cmd?.autocomplete || !interaction.inGuild()) return interaction.respond([]).catch(() => {});
       try { await interaction.respond((await cmd.autocomplete(interaction, ctx)).slice(0, 25)); } catch { /* expiré */ }
+      return undefined;
+    }
+    if (tickets.isTicketComponent(interaction)) {
+      try { await tickets.handle(interaction, ctx); } catch (err) { await handleError(interaction, err, interaction.customId); }
       return undefined;
     }
     if (!interaction.isChatInputCommand()) return undefined;

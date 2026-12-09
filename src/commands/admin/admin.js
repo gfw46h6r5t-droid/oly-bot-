@@ -13,7 +13,7 @@ const name = (o, ac = false) => o.setName('name').setDescription('Nom').setRequi
 const user = (o) => o.setName('user').setDescription('Le membre').setRequired(true);
 
 const SECTIONS = [['Économie', 'economy'], ['Bourse et crypto', 'market'], ['Casino', 'casino'], ['Immobilier', 'property'], ['Modération', 'moderation'],
-  ['AutoMod', 'automod'], ['Bienvenue et départ', 'welcome'], ['Rôles et salons', 'roles'], ['Modules', 'modules']];
+  ['AutoMod', 'automod'], ['Bienvenue et départ', 'welcome'], ['Tickets', 'tickets'], ['Rôles et salons', 'roles'], ['Modules', 'modules']];
 const PREFIXES = { roles: ['roles.', 'channels.'], welcome: ['welcome.', 'goodbye.'] };
 const prefixesOf = (section) => PREFIXES[section] ?? [`${section}.`];
 const show = (v) => (Array.isArray(v) ? (v.length ? v.join(', ') : 'aucun') : typeof v === 'boolean' ? (v ? 'oui' : 'non') : v ?? '—');
