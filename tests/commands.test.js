@@ -38,6 +38,8 @@ test('définitions slash : contraintes de l\'API Discord', () => {
       if (x.required === false || x.required === undefined) seenOptional = true;
       else assert.ok(!seenOptional, `${path}: option obligatoire « ${x.name} » après une option facultative`);
     }
+    for (const x of opts) for (const c of x.choices || []) assert.ok(c.name.length <= 100 && String(c.value).length <= 100, `${path}: choix trop long`);
+    assert.ok(!opts.some((x) => x.autocomplete && x.choices), `${path}: autocomplete et choices sont incompatibles`);
     assert.equal(new Set(opts.map((x) => x.name)).size, opts.length, `${path}: noms d'options en double`);
   };
   for (const cmd of commands.values()) check(cmd.data.toJSON(), `/${cmd.data.name}`);
@@ -184,4 +186,51 @@ test('rate limit et verrou par membre (interactionCreate)', async () => {
   const i = mk(); i.user.id = 'other'; i.user = { ...i.user, id: 'other' };
   await execute(i, client);
   assert.match(JSON.stringify(i.out.replies[0].embeds.map((e) => e.toJSON())), /désactivé/);
+});
+
+test('/stocks, /crypto, /portfolio : parcours complet', async () => {
+  const ctx = await makeCtx();
+  await ctx.settings.set(G, 'economy.startingWallet', '500000');
+  assert.match((await run(ctx, 'stocks', { user: A, sub: 'list' })).text(), /Nova Technologies/);
+  assert.match((await run(ctx, 'stocks', { user: A, sub: 'info', options: { symbol: 'NVT' } })).text(), /Capitalisation/);
+  const chart = await run(ctx, 'stocks', { user: A, sub: 'chart', options: { symbol: 'NVT', period: '7d' } });
+  assert.equal(chart.last().files[0].name, 'chart.png');
+  assert.equal(chart.last().files[0].buf.subarray(0, 4).toString('hex'), '89504e47');
+  assert.match((await run(ctx, 'stocks', { user: A, sub: 'buy', options: { symbol: 'NVT', quantity: '10' } })).text(), /Achat exécuté/);
+  await assert.rejects(run(ctx, 'stocks', { user: A, sub: 'buy', options: { symbol: 'NVT', quantity: '1,5' } }), /entier/);
+  assert.match((await run(ctx, 'crypto', { user: A, sub: 'spend', options: { symbol: 'BTC', amount: '20k' } })).text(), /Achat exécuté/);
+  assert.match((await run(ctx, 'crypto', { user: A, sub: 'buy', options: { symbol: 'eth', quantity: '0,5' } })).text(), /Achat exécuté/);
+  assert.match((await run(ctx, 'portfolio', { user: A })).text(), /BTC/);
+  const price = (await ctx.market.get(G, 'BTC')).price;
+  assert.match((await run(ctx, 'crypto', { user: A, sub: 'order-sell', options: { symbol: 'BTC', quantity: '50%', limit: price * 1.2 } })).text(), /Ordre enregistré/);
+  assert.match((await run(ctx, 'crypto', { user: A, sub: 'orders' })).text(), /BTC/);
+  assert.match((await run(ctx, 'crypto', { user: A, sub: 'order-cancel', options: { id: 1 } })).text(), /annulé/);
+  assert.match((await run(ctx, 'crypto', { user: A, sub: 'sell', options: { symbol: 'BTC', quantity: 'tout' } })).text(), /Vente exécutée/);
+  assert.match((await run(ctx, 'stocks', { user: A, sub: 'history' })).text(), /NVT/);
+  assert.match((await run(ctx, 'stocks', { user: A, sub: 'top' })).text(), /investisseurs/);
+  assert.match((await run(ctx, 'crypto', { user: A, sub: 'events' })).text(), /Aucun événement/);
+  await assert.rejects(run(ctx, 'stocks', { user: A, sub: 'info', options: { symbol: 'BTC' } }), /introuvable/);
+  const ac = await commands.get('stocks').autocomplete(makeInteraction(ctx, { user: A, options: { focused: 'nov' } }), ctx);
+  assert.ok(ac.some((c) => c.value === 'NVT'));
+});
+
+test('/admin-market : réservé aux admins, cycle complet', async () => {
+  const ctx = await makeCtx();
+  await assert.rejects(run(ctx, 'admin-market', { user: A, sub: 'event-list' }), /administrateurs/);
+  const adm = { user: A, admin: true };
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'stock-create', options: { symbol: 'ABC', name: 'ABC Group', capital: 500000, shares: 5000, volatility: 3, dividend_yield: 0.5 } })).text(), /Entreprise créée/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'stock-ipo', options: { symbol: 'ABC', float_pct: 20 } })).text(), /cotée/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'crypto-create', options: { symbol: 'ZED', name: 'Zed', price: 3, supply: 1000000 } })).text(), /Cryptomonnaie créée/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'asset-edit', options: { symbol: 'ABC', volatility: 4.5, name: 'ABC Holding' } })).text(), /mis à jour/);
+  await assert.rejects(run(ctx, 'admin-market', { ...adm, sub: 'asset-edit', options: { symbol: 'ABC' } }), /au moins une/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'price-set', options: { symbol: 'ZED', price: 5 } })).text(), /Cours modifié/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'asset-halt', options: { symbol: 'ZED' } })).text(), /suspendue/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'asset-resume', options: { symbol: 'ZED' } })).text(), /reprise/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'event-start', options: { kind: 'crash', magnitude: 30, hours: 2, scope: 'crypto' } })).text(), /30 %/);
+  assert.equal((await ctx.market.activeEvents(G))[0].total_pct, -30);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'event-list' })).text(), /Krach/);
+  await assert.rejects(run(ctx, 'admin-market', { ...adm, sub: 'event-start', options: { kind: 'bull', magnitude: 10, hours: 1, scope: 'asset' } }), /symbole/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'event-end', options: { id: 1 } })).text(), /terminé/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'asset-bankrupt', options: { symbol: 'ABC' } })).text(), /Faillite/);
+  assert.match((await run(ctx, 'admin-market', { ...adm, sub: 'asset-delist', options: { symbol: 'ZED' } })).text(), /retiré/);
 });

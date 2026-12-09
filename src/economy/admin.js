@@ -29,6 +29,7 @@ module.exports = function createEconomyAdmin(ctx) {
     return db.transaction(async () => {
       const acc = await db.get('SELECT 1 FROM users WHERE guild_id = ? AND user_id = ?', [guildId, userId]);
       if (!acc) throw new UserError('Ce membre n\'a pas de compte.');
+      if (ctx.market) await ctx.market.wipeUser(guildId, userId);
       await db.run('DELETE FROM companies WHERE guild_id = ? AND owner_id = ?', [guildId, userId]);
       await db.run('DELETE FROM company_employees WHERE guild_id = ? AND user_id = ?', [guildId, userId]);
       await db.run('DELETE FROM loans WHERE guild_id = ? AND user_id = ?', [guildId, userId]);

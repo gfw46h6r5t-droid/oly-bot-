@@ -67,7 +67,7 @@ module.exports = function createLoans(ctx) {
       const eco = await settings.eco(g);
       const acc = await accounts.ensureAccount(g, u);
       let owed = loan.balance;
-      const summary = { loanId, userId: u, wallet: 0, bank: 0, items: [], remaining: 0, itemValue: 0 };
+      const summary = { loanId, userId: u, wallet: 0, bank: 0, items: [], holdings: [], remaining: 0, itemValue: 0 };
 
       const fromWallet = Math.min(acc.wallet, owed);
       if (fromWallet > 0) { await accounts.adjust(g, u, { wallet: -fromWallet }, { type: 'seizure', note: `Saisie prêt #${loanId}` }); owed -= fromWallet; summary.wallet = fromWallet; }
@@ -90,6 +90,12 @@ module.exports = function createLoans(ctx) {
           summary.items.push({ name: it.name, quantity: taken, value: unit * taken, roleId: taken === it.quantity ? it.role_id : null });
           summary.itemValue += unit * taken;
           if (owed <= 0) break;
+        }
+        if (owed > 0 && ctx.market) { // puis les positions boursières et cryptos
+          const sold = await ctx.market.seizeHoldings(g, u, owed, eco.loanSeizeItemPct);
+          owed -= sold.value;
+          summary.holdings = sold.items;
+          summary.itemValue += sold.value;
         }
         if (owed < 0) { // trop-perçu : la différence est rendue en liquide
           await accounts.adjust(g, u, { wallet: -owed }, { type: 'refund', note: `Rendu de monnaie saisie #${loanId}` });

@@ -30,4 +30,16 @@ function duration(ms) {
 const truncate = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const pct = (n) => `${(Math.round(n * 100) / 100).toString().replace('.', ',')} %`;
 
-module.exports = { num, money, moneyPlain, ts, duration, truncate, pct };
+/** Prix d'un actif avec une précision adaptée à son ordre de grandeur. */
+function price(p) {
+  const d = p >= 1 ? 2 : p >= 0.01 ? 4 : 6;
+  return Number(p).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u202f|\u00a0/g, ' ');
+}
+/** Variation en pourcentage avec signe et pastille. */
+function change(from, to) {
+  const c = from > 0 ? (to / from - 1) * 100 : 0;
+  const s = `${c >= 0 ? '+' : '−'}${Math.abs(c).toFixed(2).replace('.', ',')} %`;
+  return `${c > 0.005 ? '🟢' : c < -0.005 ? '🔴' : '⚪'} ${s}`;
+}
+
+module.exports = { price, change, num, money, moneyPlain, ts, duration, truncate, pct };

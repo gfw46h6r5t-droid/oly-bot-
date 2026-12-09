@@ -16,6 +16,7 @@ if (!real) {
     setName(n) { this.json.name = n; return this; }
     setDescription(d) { this.json.description = d; return this; }
     setRequired(r) { this.json.required = r; return this; }
+    addChoices(...c) { this.json.choices = [...(this.json.choices || []), ...c.flat()]; return this; }
     setAutocomplete(a) { this.json.autocomplete = a; return this; }
     setMinValue(v) { this.json.min_value = v; return this; }
     setMaxValue(v) { this.json.max_value = v; return this; }
@@ -49,6 +50,7 @@ if (!real) {
   };
   const stub = {
     SlashCommandBuilder: class extends Builder { constructor() { super(1); } },
+    AttachmentBuilder: class { constructor(buf, o) { this.buf = buf; this.name = o?.name; } },
     EmbedBuilder: fluent(), ActionRowBuilder: fluent(), ButtonBuilder: fluent(),
     ButtonStyle: { Primary: 1, Secondary: 2, Success: 3, Danger: 4 },
     PermissionFlagsBits: { Administrator: 8n },

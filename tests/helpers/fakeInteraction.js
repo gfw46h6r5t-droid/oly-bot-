@@ -28,7 +28,7 @@ function makeInteraction(ctx, { guildId = 'guild1', user, sub = null, options = 
     async fetchReply() {
       return {
         awaitMessageComponent: async () => ({ customId: `cf:${i.id}:${click}`, user: u, deferUpdate: async () => {} }),
-        createMessageComponentCollector: () => ({ on() {} }),
+        createMessageComponentCollector: () => ({ on() {}, stop() {} }),
       };
     },
   };

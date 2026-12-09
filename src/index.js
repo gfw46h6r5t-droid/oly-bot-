@@ -25,6 +25,8 @@ async function main() {
   });
 
   const ctx = createContext({ db });
+  const refunded = await ctx.casino.recoverSessions();
+  if (refunded) log.warn(`${refunded} partie(s) de casino interrompue(s) remboursée(s).`);
   const client = new Client({
     // Intents non privilégiés uniquement pour le moment. Les modules Modération / Niveaux
     // ajouteront GuildMembers et MessageContent (à activer sur le portail développeur).

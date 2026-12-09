@@ -12,6 +12,9 @@ const createBankruptcy = require('./economy/bankruptcy');
 const createLeaderboard = require('./economy/leaderboard');
 const createBanking = require('./economy/banking');
 const createEconomyAdmin = require('./economy/admin');
+const createMarket = require('./market/market');
+const createCasino = require('./casino/casino');
+const createLive = require('./casino/live');
 
 /**
  * Construit le contexte applicatif : tous les services partagent la même base et la même horloge.
@@ -32,6 +35,9 @@ function createContext({ db, now = () => Date.now() }) {
   ctx.leaderboard = createLeaderboard(ctx);
   ctx.banking = createBanking(ctx);
   ctx.ecoAdmin = createEconomyAdmin(ctx);
+  ctx.market = createMarket(ctx);
+  ctx.casino = createCasino(ctx);
+  ctx.live = createLive(ctx);
   return ctx;
 }
 

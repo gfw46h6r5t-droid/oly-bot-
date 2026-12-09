@@ -8,7 +8,8 @@ module.exports = function createBankruptcy(ctx) {
     const acc = await accounts.ensureAccount(guildId, userId);
     const debt = await accounts.debtOf(guildId, userId);
     const inv = await db.get('SELECT COUNT(*) AS c FROM inventory WHERE guild_id = ? AND user_id = ?', [guildId, userId]);
-    return { debt, assets: acc.wallet + acc.bank, canDeclare: debt > 0 && debt > acc.wallet + acc.bank, items: inv.c, bankruptUntil: acc.bankrupt_until };
+    const pf = ctx.market ? await ctx.market.portfolio(guildId, userId) : { value: 0, reserved: 0 };
+    return { debt, assets: acc.wallet + acc.bank + pf.value + pf.reserved, canDeclare: debt > 0 && debt > acc.wallet + acc.bank + pf.value + pf.reserved, items: inv.c, bankruptUntil: acc.bankrupt_until };
   }
 
   /**
@@ -24,6 +25,7 @@ module.exports = function createBankruptcy(ctx) {
           ? 'Tu n\'as aucune dette : la faillite n\'est possible que si tes dettes dépassent ton argent.'
           : 'Tu peux encore payer tes dettes : la faillite n\'est pas autorisée.');
       }
+      if (ctx.market) await ctx.market.wipeUser(guildId, userId);
       const acc = await accounts.getAccount(guildId, userId);
       if (acc.wallet + acc.bank > 0) {
         await accounts.adjust(guildId, userId, { wallet: -acc.wallet, bank: -acc.bank }, { type: 'bankruptcy', note: 'Liquidation des actifs' });

@@ -137,3 +137,164 @@ CREATE TABLE inventory (
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   PRIMARY KEY (guild_id, user_id, item_id)
 );
+
+-- ── 003_market ──
+-- Marché : actions et cryptomonnaies (actifs), positions, ordres, transactions, historique, événements.
+ALTER TABLE guild_state ADD COLUMN market_seeded INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE assets (
+  id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id            TEXT NOT NULL,
+  type                TEXT NOT NULL CHECK (type IN ('stock','crypto')),
+  symbol              TEXT NOT NULL COLLATE NOCASE,
+  name                TEXT NOT NULL,
+  description         TEXT NOT NULL DEFAULT '',
+  logo_url            TEXT,
+  sector              TEXT NOT NULL DEFAULT '',
+  decimals            INTEGER NOT NULL DEFAULT 0,
+  price               REAL NOT NULL CHECK (price > 0),
+  anchor              REAL NOT NULL CHECK (anchor > 0),
+  day_open            REAL NOT NULL,
+  day_open_at         INTEGER NOT NULL,
+  ath                 REAL NOT NULL,
+  total_units         INTEGER NOT NULL CHECK (total_units > 0),
+  float_units         INTEGER NOT NULL DEFAULT 0 CHECK (float_units >= 0),
+  capital             INTEGER NOT NULL DEFAULT 0,
+  treasury            INTEGER NOT NULL DEFAULT 0 CHECK (treasury >= 0),
+  volatility_pct      REAL NOT NULL DEFAULT 2,
+  drift_pct           REAL NOT NULL DEFAULT 0,
+  liquidity           INTEGER NOT NULL DEFAULT 100000 CHECK (liquidity > 0),
+  dividend_yield_pct  REAL NOT NULL DEFAULT 0,
+  dividend_interval_h INTEGER NOT NULL DEFAULT 24,
+  last_dividend_at    INTEGER NOT NULL DEFAULT 0,
+  profit_margin_pct   REAL NOT NULL DEFAULT 0,
+  status              TEXT NOT NULL DEFAULT 'private' CHECK (status IN ('private','listed','halted','bankrupt')),
+  created_at          INTEGER NOT NULL,
+  UNIQUE (guild_id, symbol)
+);
+CREATE INDEX idx_assets_guild ON assets (guild_id, type, status);
+
+CREATE TABLE holdings (
+  guild_id TEXT NOT NULL,
+  user_id  TEXT NOT NULL,
+  asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+  units    INTEGER NOT NULL CHECK (units > 0),
+  cost     INTEGER NOT NULL DEFAULT 0 CHECK (cost >= 0),
+  PRIMARY KEY (guild_id, user_id, asset_id)
+);
+CREATE INDEX idx_holdings_asset ON holdings (asset_id);
+
+CREATE TABLE orders (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id    TEXT NOT NULL,
+  user_id     TEXT NOT NULL,
+  asset_id    INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+  side        TEXT NOT NULL CHECK (side IN ('buy','sell')),
+  units       INTEGER NOT NULL CHECK (units > 0),
+  limit_price REAL NOT NULL CHECK (limit_price > 0),
+  reserved    INTEGER NOT NULL DEFAULT 0,
+  cost        INTEGER NOT NULL DEFAULT 0,
+  status      TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','filled','cancelled')),
+  created_at  INTEGER NOT NULL,
+  expires_at  INTEGER NOT NULL,
+  closed_at   INTEGER
+);
+CREATE INDEX idx_orders_open ON orders (guild_id, status, asset_id);
+CREATE INDEX idx_orders_user ON orders (guild_id, user_id, status);
+
+CREATE TABLE trades (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id   TEXT NOT NULL,
+  user_id    TEXT NOT NULL,
+  asset_id   INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+  side       TEXT NOT NULL,
+  units      INTEGER NOT NULL,
+  price      REAL NOT NULL,
+  value      INTEGER NOT NULL,
+  fee        INTEGER NOT NULL DEFAULT 0,
+  pnl        INTEGER NOT NULL DEFAULT 0,
+  via        TEXT NOT NULL DEFAULT 'market',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_trades_user ON trades (guild_id, user_id, id DESC);
+CREATE INDEX idx_trades_asset ON trades (asset_id, created_at);
+
+CREATE TABLE price_history (
+  asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+  ts       INTEGER NOT NULL,
+  price    REAL NOT NULL
+);
+CREATE INDEX idx_history_asset ON price_history (asset_id, ts);
+
+CREATE TABLE market_events (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id   TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  kind       TEXT NOT NULL,
+  scope      TEXT NOT NULL DEFAULT 'all' CHECK (scope IN ('all','stock','crypto','asset')),
+  asset_id   INTEGER REFERENCES assets(id) ON DELETE CASCADE,
+  total_pct  REAL NOT NULL,
+  starts_at  INTEGER NOT NULL,
+  ends_at    INTEGER NOT NULL,
+  created_by TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_events_active ON market_events (guild_id, ends_at);
+
+-- ── 004_casino ──
+-- Casino : parties, sessions interactives, jackpot communautaire, loterie.
+CREATE TABLE casino_games (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id   TEXT NOT NULL,
+  user_id    TEXT NOT NULL,
+  game       TEXT NOT NULL,
+  bet        INTEGER NOT NULL,
+  payout     INTEGER NOT NULL,
+  details    TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_casino_user ON casino_games (guild_id, user_id, id DESC);
+CREATE INDEX idx_casino_time ON casino_games (guild_id, created_at);
+
+CREATE TABLE casino_sessions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id   TEXT NOT NULL,
+  user_id    TEXT NOT NULL,
+  game       TEXT NOT NULL,
+  bet        INTEGER NOT NULL,
+  state      TEXT NOT NULL DEFAULT '{}',
+  status     TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')),
+  created_at INTEGER NOT NULL
+);
+-- Une seule partie interactive ouverte par membre (anti-abus).
+CREATE UNIQUE INDEX uq_casino_open_session ON casino_sessions (guild_id, user_id) WHERE status = 'open';
+
+CREATE TABLE casino_jackpot (
+  guild_id        TEXT PRIMARY KEY,
+  pool            INTEGER NOT NULL DEFAULT 0 CHECK (pool >= 0),
+  last_winner_id  TEXT,
+  last_win_amount INTEGER NOT NULL DEFAULT 0,
+  last_win_at     INTEGER NOT NULL DEFAULT 0,
+  total_won       INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE lottery_rounds (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id     TEXT NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','drawn')),
+  ticket_price INTEGER NOT NULL,
+  pool         INTEGER NOT NULL DEFAULT 0,
+  ends_at      INTEGER NOT NULL,
+  winner_id    TEXT,
+  prize        INTEGER,
+  drawn_at     INTEGER,
+  created_at   INTEGER NOT NULL
+);
+CREATE INDEX idx_lottery_open ON lottery_rounds (guild_id, status);
+
+CREATE TABLE lottery_tickets (
+  round_id INTEGER NOT NULL REFERENCES lottery_rounds(id) ON DELETE CASCADE,
+  user_id  TEXT NOT NULL,
+  qty      INTEGER NOT NULL CHECK (qty > 0),
+  PRIMARY KEY (round_id, user_id)
+);

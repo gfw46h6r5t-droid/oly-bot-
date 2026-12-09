@@ -23,6 +23,9 @@ class Database {
     return new Database(new SqliteDriver(file).open());
   }
 
+  /** Vrai si l'appel s'exécute à l'intérieur d'une transaction ouverte. */
+  get inTransaction() { return this._direct(); }
+
   _direct() {
     const store = this.als.getStore();
     return Boolean(store && store.active);

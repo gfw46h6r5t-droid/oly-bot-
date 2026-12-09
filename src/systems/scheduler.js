@@ -33,6 +33,9 @@ function createScheduler(ctx, { onEvent = () => {}, backup = null } = {}) {
       if (p.failed) events.push({ type: 'payroll_failed', ...p });
       if (p.bankruptcy) events.push({ type: 'company_bankrupt', ...p.bankruptcy });
     }
+    for (const e of await ctx.market.tick(guildId)) events.push(e);
+    const draw = await ctx.casino.lotteryDraw(guildId);
+    if (draw) events.push(draw);
     if (events.length) await onEvent(guildId, events);
   }
 
