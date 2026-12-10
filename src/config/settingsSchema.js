@@ -3,6 +3,18 @@
 const S = (type, label, extra = {}) => ({ type, label, ...extra });
 
 module.exports = {
+  'economy.robEnabled': S('bool', 'Vol (/rob) autorisé'),
+  'economy.robSuccessPct': S('float', 'Vol : chance de réussite (%)', { min: 0, max: 100 }),
+  'economy.robMinPct': S('float', 'Vol : part minimale du liquide volé (%)', { min: 0, max: 100 }),
+  'economy.robMaxPct': S('float', 'Vol : part maximale du liquide volé (%)', { min: 0, max: 100 }),
+  'economy.robMaxAmount': S('int', 'Vol : montant maximum volé (0 = sans limite)', { min: 0, max: 1e12 }),
+  'economy.robFinePct': S('float', 'Vol raté : amende en % de la fortune du voleur', { min: 0, max: 100 }),
+  'economy.robMinFine': S('int', 'Vol raté : amende minimale', { min: 0, max: 1e12 }),
+  'economy.robFineToVictim': S('bool', 'Vol raté : amende reversée à la victime (sinon au Trésor)'),
+  'economy.robCooldownMin': S('int', 'Vol : délai entre deux tentatives (minutes)', { min: 1, max: 10080 }),
+  'economy.robShieldMin': S('int', 'Vol : protection d\'une victime après un vol (minutes)', { min: 0, max: 10080 }),
+  'economy.robMinTargetWallet': S('int', 'Vol : liquide minimum de la cible', { min: 1, max: 1e12 }),
+  'economy.robMinRobberBalance': S('int', 'Vol : fortune minimale du voleur (liquide + banque)', { min: 0, max: 1e12 }),
   'economy.rewardImages': S('bool', 'Récompenses quotidiennes / hebdo / mensuelles en image'),
   'economy.currencySymbol': S('string', 'Symbole de la monnaie', { max: 8 }),
   'economy.currencyName': S('string', 'Nom de la monnaie', { max: 24 }),

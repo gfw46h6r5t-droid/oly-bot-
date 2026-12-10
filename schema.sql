@@ -441,3 +441,8 @@ CREATE TABLE level_boosts (
   multiplier  REAL NOT NULL CHECK (multiplier > 0),
   PRIMARY KEY (guild_id, target_type, target_id)
 );
+
+-- ── 009_rob ──
+-- Vol (/rob) : délai du voleur et protection temporaire de la victime.
+ALTER TABLE users ADD COLUMN last_rob_at INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN robbed_at INTEGER NOT NULL DEFAULT 0;

@@ -103,9 +103,9 @@ test('/panel : réservé aux admins, accueil avec modules et sections', async ()
 test('navigation : section, pages, retour à l\'accueil, fermeture', async () => {
   const ctx = await makeCtx();
   const s = await go(ctx, 'panel:section', { kind: 'select', values: ['economy'] });
-  assert.match(s.text(), /Économie · page 1\/2/);
+  assert.match(s.text(), /Économie · page 1\/\d/);
   const p2 = await go(ctx, 'panel:sec:economy:1');
-  assert.match(p2.text(), /page 2\/2/);
+  assert.match(p2.text(), /page 2\/\d/);
   assert.match((await go(ctx, 'panel:home')).text(), /Panneau de configuration/);
   const c = await go(ctx, 'panel:close');
   assert.deepEqual(c.last().components, []);

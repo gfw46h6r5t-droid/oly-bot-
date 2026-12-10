@@ -21,6 +21,8 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Images** : résultats du casino (pile ou face, dés, roulette, machine à sous, courses, coffres, blackjack, vidéo poker, crash en direct), récompenses `/daily` `/weekly` `/monthly` et carte `/rank` générés en image (avatar, mise, gain, solde). Bibliothèque `@napi-rs/canvas`, polices Poppins et émojis inclus dans `assets/` ; si le rendu est impossible, le bot revient automatiquement à l'affichage texte. Activables séparément dans `/panel` (`casino.images`, `economy.rewardImages`, `levels.rankCard`).
 
+- **Vol** : `/rob @membre` — 40 % de chances de voler 10 à 30 % de son argent liquide (la banque est protégée) ; sinon le voleur est pris et paie une amende (15 % de sa fortune, 250 minimum) reversée à la victime. Délai de 2 h entre deux tentatives, victime protégée 1 h après un vol. Tout est réglable dans `/panel` → Économie.
+
 Prochaines étapes : stats → panel admin + dashboard web.
 
 ## Commandes disponibles
@@ -74,7 +76,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (189 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (195 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

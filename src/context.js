@@ -18,6 +18,7 @@ const createProperty = require('./property/property');
 const createModeration = require('./moderation/moderation');
 const createTickets = require('./tickets/tickets');
 const createLevels = require('./levels/levels');
+const createRob = require('./economy/rob');
 const { createAutomod } = require('./moderation/automod');
 const { createProtection } = require('./moderation/protection');
 const { createChat } = require('./chat/chat');
@@ -49,6 +50,7 @@ function createContext({ db, now = () => Date.now(), llm = createLlm() }) {
   ctx.moderation = createModeration(ctx);
   ctx.tickets = createTickets(ctx);
   ctx.levels = createLevels(ctx);
+  ctx.rob = createRob(ctx);
   ctx.automod = createAutomod();
   ctx.protection = createProtection();
   ctx.chat = createChat(ctx, { llm });
