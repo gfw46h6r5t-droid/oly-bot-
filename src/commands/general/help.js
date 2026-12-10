@@ -4,7 +4,7 @@ const embeds = require('../../utils/embeds');
 const { icons } = require('../../config/theme');
 const { send, ephemeral } = require('../../utils/discord');
 
-const MODULE_LABELS = { economy: '💰 Économie', stocks: '📈 Bourse', crypto: '🪙 Crypto', casino: '🎰 Casino', property: '🏠 Immobilier', moderation: '🛡️ Modération', welcome: '👋 Bienvenue', tickets: '🎫 Tickets', chat: '💬 Chat Oly', admin: '⚙️ Administration', general: '📖 Général' };
+const MODULE_LABELS = { economy: '💰 Économie', stocks: '📈 Bourse', crypto: '🪙 Crypto', casino: '🎰 Casino', property: '🏠 Immobilier', moderation: '🛡️ Modération', welcome: '👋 Bienvenue', tickets: '🎫 Tickets', levels: '⭐ Niveaux', chat: '💬 Chat Oly', admin: '⚙️ Administration', general: '📖 Général' };
 
 module.exports = {
   module: 'general',

@@ -15,7 +15,9 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Chat « Oly »** : quand quelqu'un écrit « oly » (ou mentionne le bot / répond à l'un de ses messages), le bot répond avec une vraie réponse générée par IA, adaptée au message et à la discussion récente (insultes comprises : répartie, sans dérapage). Nécessite la variable Railway `ANTHROPIC_API_KEY` (facultative : `ANTHROPIC_MODEL`). Réglages : `/oly` (salons, personnalité, mot déclencheur, délai, activation).
 
-Prochaines étapes : niveaux/stats → panel admin + dashboard web.
+- **Niveaux** : XP en écrivant (15–25 par message, une fois par minute, messages trop courts ignorés), courbe progressive jusqu'au niveau 200, `/rank` (barre de progression, rang, prochaine récompense), `/levels top` et `/levels rewards`. Récompenses de rôles cumulées ou remplacées, argent offert à chaque niveau (facultatif), bonus d'XP par rôle ou salon (malus possible), double XP global, salons/rôles sans XP, annonces (salon du message, salon dédié, MP ou aucune). Administration : `/admin-levels`.
+
+Prochaines étapes : stats → panel admin + dashboard web.
 
 ## Commandes disponibles
 
@@ -68,7 +70,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (162 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (174 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

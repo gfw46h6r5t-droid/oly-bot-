@@ -43,7 +43,7 @@ function makeGuild({ id = 'guild1', ownerId = 'owner', botPos = 50, name = 'Serv
     const user = { id: uid, username: `u_${uid}`, tag: `u_${uid}#0001`, displayName: `U ${uid}`, bot, createdTimestamp: createdAt,
       send: async (p) => { if (dmFails) throw new Error('DM fermés'); calls.push(['dm', uid, JSON.stringify(p.embeds?.map((e) => e.toJSON?.() ?? e))]); } };
     const roles = { cache: new Map(roleIds.map((r) => [r, { id: r }])), highest: { position: pos },
-      add: async (r, why) => run('roleAdd', [uid, r, why]), remove: async (r, why) => run('roleRemove', [uid, r, why]), set: async (r, why) => run('roleSet', [uid, r, why]) };
+      add: async (r, why) => { run('roleAdd', [uid, r, why]); roles.cache.set(r, { id: r }); }, remove: async (r, why) => { run('roleRemove', [uid, r, why]); roles.cache.delete(r); }, set: async (r, why) => run('roleSet', [uid, r, why]) };
     const m = {
       id: uid, user, guild, roles, permissions: { has: (p) => perms.includes(p) || perms.includes('Administrator') },
       timedOut: false,
