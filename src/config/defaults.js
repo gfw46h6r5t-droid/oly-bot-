@@ -12,7 +12,7 @@ module.exports = {
     cryptoFeePct: 1.5,
     maxOpenOrders: 10,
     orderExpiryDays: 7,
-    blockWhileIndebted: true,
+    blockWhileIndebted: false,
   },
   welcome: {
     enabled: false,
@@ -129,7 +129,7 @@ module.exports = {
     carSellFeePct: 10,
     rentMaxDays: 7,
     rentMultiplierPct: 100,
-    blockWhileIndebted: true,
+    blockWhileIndebted: false,
   },
   casino: {
     images: true,
@@ -137,7 +137,7 @@ module.exports = {
     maxBet: 100000,
     dailyWagerLimit: 2000000,
     dailyLossLimit: 500000,
-    blockWhileIndebted: true,
+    blockWhileIndebted: false,
     jackpotContributionPct: 2,
     coinflipWinChancePct: 48,
     dicePayoutRange: 2.2,
@@ -160,6 +160,7 @@ module.exports = {
   },
   economy: {
     rewardImages: true,
+    blockTransferWhileIndebted: false,
     robEnabled: true,
     robSuccessPct: 40,
     robMinPct: 10,

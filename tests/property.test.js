@@ -50,6 +50,7 @@ test('achat : prix + taxe, trésorerie, stock limité, plafonds, endettement', a
 
 test('achat refusé en cas de prêt en cours', async () => {
   const ctx = await makeCtx(); await rich(ctx, '100000');
+  await ctx.settings.set(G, 'property.blockWhileIndebted', 'oui');
   await ctx.loans.take(G, A, 2000);
   await assert.rejects(ctx.property.buy(G, A, (await byName(ctx, 'Studio')).id), /prêt/);
 });

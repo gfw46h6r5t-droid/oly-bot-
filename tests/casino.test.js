@@ -60,6 +60,8 @@ test('limites : mise min/max, fonds insuffisants (atomique), limite de mises et 
 test('prêt en cours : casino interdit', async () => {
   const ctx = await makeCtx(); await rich(ctx, '20000');
   await ctx.loans.take(G, A, 2000);
+  assert.ok(await ctx.casino.coinflip(G, A, 100, 'pile'), 'autorisé par défaut');
+  await ctx.settings.set(G, 'casino.blockWhileIndebted', 'oui');
   await assert.rejects(ctx.casino.coinflip(G, A, 100, 'pile'), /prêt/);
 });
 

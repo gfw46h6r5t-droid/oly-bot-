@@ -56,6 +56,7 @@ test('crypto : décimales, quantité saisie, achat par budget', async () => {
 
 test('bloqué si endetté', async () => {
   const ctx = await makeCtx();
+  await ctx.settings.set(G, 'market.blockWhileIndebted', 'oui');
   await ctx.loans.take(G, A, 500);
   await assert.rejects(ctx.market.buy(G, A, 'AGR', 1), /prêt/);
 });

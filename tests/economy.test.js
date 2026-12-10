@@ -136,6 +136,8 @@ test('prêts : plafond, un seul prêt, remboursement, intérêts', async () => {
   const loan = await ctx.loans.take(G, A, 2000);
   assert.equal((await ctx.accounts.getAccount(G, A)).wallet, 3000);
   await assert.rejects(ctx.loans.take(G, A, 100), /déjà un prêt/);
+  await ctx.accounts.transfer(G, A, B, 100); // virement autorisé par défaut
+  await ctx.settings.set(G, 'economy.blockTransferWhileIndebted', 'oui');
   await assert.rejects(ctx.accounts.transfer(G, A, B, 100), /prêt en cours/);
   ctx.advance(DAY);
   await ctx.scheduler.runGuild(G);

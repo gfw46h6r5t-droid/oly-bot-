@@ -105,7 +105,7 @@ module.exports = function createAccounts(ctx) {
     const eco = await settings.eco(guildId);
     assertAmount(amount, { min: eco.transferMin, max: eco.transferMax, label: 'Le virement' });
     return db.transaction(async () => {
-      if (await debtOf(guildId, fromId)) throw new UserError('Tu ne peux pas faire de virement tant que tu as un prêt en cours.');
+      if ((await settings.eco(guildId)).blockTransferWhileIndebted && (await debtOf(guildId, fromId))) throw new UserError('Tu ne peux pas faire de virement tant que tu as un prêt en cours.');
       const since = ctx.now() - DAY;
       const sent = await db.get(`SELECT COALESCE(-SUM(wallet_delta),0) AS s FROM transactions
                                  WHERE guild_id = ? AND user_id = ? AND type = 'transfer_out' AND created_at > ?`, [guildId, fromId, since]);

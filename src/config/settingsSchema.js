@@ -3,6 +3,7 @@
 const S = (type, label, extra = {}) => ({ type, label, ...extra });
 
 module.exports = {
+  'economy.blockTransferWhileIndebted': S('bool', 'Virements interdits aux membres endettés'),
   'economy.robEnabled': S('bool', 'Vol (/rob) autorisé'),
   'economy.robSuccessPct': S('float', 'Vol : chance de réussite (%)', { min: 0, max: 100 }),
   'economy.robMinPct': S('float', 'Vol : part minimale du liquide volé (%)', { min: 0, max: 100 }),
