@@ -61,10 +61,10 @@ test('vol raté : amende minimale, jamais de solde négatif, Trésor si option c
 test('règles : soi-même, cible trop pauvre, voleur trop pauvre, faillite, plafond, désactivation', async () => {
   const ctx = await setup();
   await assert.rejects(ctx.rob.rob(G, A, A), /toi-même/);
-  await ctx.accounts.deposit(G, B, 700); // 300 en liquide
+  await ctx.accounts.deposit(G, B, 850); // 150 en liquide
   await assert.rejects(ctx.rob.rob(G, A, B), /banque est protégé/);
-  await ctx.accounts.adjust(G, C, { wallet: -800 }, { type: 'test' });
-  await assert.rejects(ctx.rob.rob(G, C, A), /au moins 500/);
+  await ctx.accounts.adjust(G, C, { wallet: -850 }, { type: 'test' });
+  await assert.rejects(ctx.rob.rob(G, C, A), /au moins 200/);
   await ctx.db.run('UPDATE users SET bankrupt_until = ? WHERE guild_id = ? AND user_id = ?', [ctx.now() + 1e6, G, C]);
   await assert.rejects(ctx.rob.rob(G, C, A), /faillite/);
   await ctx.settings.set(G, 'economy.robMaxAmount', '50');
