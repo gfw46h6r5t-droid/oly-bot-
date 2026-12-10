@@ -6,6 +6,9 @@
  */
 const Module = require('node:module');
 
+// Les tests existants vérifient les réponses texte : les images sont activées explicitement dans tests/render.test.js.
+if (process.env.DISABLE_IMAGES === undefined) process.env.DISABLE_IMAGES = '1';
+
 let real = true;
 try { require.resolve('discord.js'); } catch { real = false; }
 if (!real) {

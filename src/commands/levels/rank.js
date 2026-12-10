@@ -4,6 +4,7 @@ const embeds = require('../../utils/embeds');
 const { num } = require('../../utils/format');
 const { send } = require('../../utils/discord');
 const { curve } = require('../../levels/levels');
+const render = require('../../render');
 
 const bar = (pct, n = 12) => { const f = Math.round((pct / 100) * n); return `${'▰'.repeat(f)}${'▱'.repeat(n - f)}`; };
 
@@ -29,6 +30,21 @@ module.exports = {
       );
     if (next) e.addFields({ name: 'Prochaine récompense', value: `<@&${next.role_id}> au niveau ${next.level} (encore ${num(curve.totalForLevel(next.level) - p.xp)} XP)` });
     if (!cfg.levels.enabled) e.setFooter({ text: 'Le gain d\'XP est actuellement désactivé sur ce serveur.' });
+    if (cfg.levels.rankCard !== false && render.available()) {
+      await interaction.deferReply?.();
+      const [acc, casino, moneyRank] = await Promise.all([
+        ctx.accounts.getAccount(g, user.id), ctx.casino.userStats(g, user.id).catch(() => null), ctx.leaderboard.rankOf(g, user.id).catch(() => null),
+      ]);
+      const titles = [[100, 'LÉGENDE'], [50, 'MAÎTRE'], [25, 'EXPERT'], [10, 'HABITUÉ'], [0, 'DÉBUTANT']];
+      const att = await render.attachment('rankCard', {
+        eco: cfg.economy, brand: render.brandOf(interaction.guild, ''), title: titles.find(([l]) => p.level >= l)[1], level: p.level, pct: maxed ? 100 : p.pct,
+        into: p.into, need: p.need, xp: p.xp, maxed, currencyName: cfg.economy.currencyName, money: acc.wallet + acc.bank,
+        moneyRank: typeof moneyRank === 'number' ? moneyRank : moneyRank?.rank ?? null, rank: p.rank, total: p.total,
+        casinoGames: casino?.games ?? 0, casinoNet: casino ? casino.paid - casino.wagered : null, messages: p.messages,
+        nextReward: next ? `@${interaction.guild?.roles?.cache?.get(next.role_id)?.name ?? 'rôle'} au niveau ${next.level}` : null,
+      }, { user });
+      if (att) return send(interaction, { embeds: [], files: [att] });
+    }
     return send(interaction, { embeds: [e] });
   },
 };

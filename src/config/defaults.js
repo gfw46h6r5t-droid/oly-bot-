@@ -34,6 +34,7 @@ module.exports = {
   },
   levels: {
     enabled: true,
+    rankCard: true,
     xpMin: 15,
     xpMax: 25,
     cooldownSec: 60,
@@ -131,6 +132,7 @@ module.exports = {
     blockWhileIndebted: true,
   },
   casino: {
+    images: true,
     minBet: 10,
     maxBet: 100000,
     dailyWagerLimit: 2000000,
@@ -157,6 +159,7 @@ module.exports = {
     lotteryHouseFeePct: 10,
   },
   economy: {
+    rewardImages: true,
     currencySymbol: '🪙',
     currencyName: 'pièces',
     startingWallet: 1000,

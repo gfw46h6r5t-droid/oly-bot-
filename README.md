@@ -19,6 +19,8 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Panneau de configuration** : `/panel` (administrateurs) — activer/couper chaque module d'un clic, ouvrir une section (Économie, Casino, Niveaux, Tickets, AutoMod…) et modifier n'importe quel réglage : interrupteurs oui/non, listes de choix, sélecteurs de salons et de rôles, formulaires préremplis pour les nombres et les textes. Tout est validé avant enregistrement.
 
+- **Images** : résultats du casino (pile ou face, dés, roulette, machine à sous, courses, coffres, blackjack, vidéo poker, crash en direct), récompenses `/daily` `/weekly` `/monthly` et carte `/rank` générés en image (avatar, mise, gain, solde). Bibliothèque `@napi-rs/canvas`, polices Poppins et émojis inclus dans `assets/` ; si le rendu est impossible, le bot revient automatiquement à l'affichage texte. Activables séparément dans `/panel` (`casino.images`, `economy.rewardImages`, `levels.rankCard`).
+
 Prochaines étapes : stats → panel admin + dashboard web.
 
 ## Commandes disponibles
@@ -72,7 +74,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (183 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (189 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

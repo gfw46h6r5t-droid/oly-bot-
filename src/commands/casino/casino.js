@@ -10,6 +10,7 @@ const cards = require('../../casino/cards');
 const games = require('../../casino/games');
 const bj = require('../../casino/blackjack');
 const log = require('../../utils/logger');
+const render = require('../../render');
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 const SIDES = { pile: '🪙 Pile', face: '🪙 Face' };
@@ -84,45 +85,63 @@ module.exports = {
       return parseAmount(raw, { all: acc.wallet });
     };
 
+    // Images : la partie est jouée d'abord (erreurs affichées en privé), puis l'image est générée.
+    const imagesOn = cfg.images !== false && render.available();
+    const brand = render.brandOf(interaction.guild);
+    const image = async (scene, params, fallback, extra = {}) => {
+      if (!imagesOn) return fallback;
+      if (!interaction.deferred && !interaction.replied) await interaction.deferReply();
+      const balance = (await ctx.accounts.getAccount(g, u)).wallet;
+      const att = await render.attachment(scene, { eco, brand, balance, ...params }, { user: interaction.user });
+      if (!att) return fallback;
+      return { content: '', embeds: [], files: [att], attachments: [], ...extra };
+    };
+
     // ── Jeux instantanés ──
     if (sub === 'coinflip') {
       const choice = interaction.options.getString('side', true);
       const r = await ctx.casino.coinflip(g, u, await amount(), choice);
-      return send(interaction, { embeds: [resultEmbed(eco, r, r.win ? '🪙 Gagné !' : '🪙 Perdu', `Tu avais choisi **${SIDES[choice]}** — la pièce tombe sur **${SIDES[r.side]}**.`)] });
+      const fb = { embeds: [resultEmbed(eco, r, r.win ? '🪙 Gagné !' : '🪙 Perdu', `Tu avais choisi **${SIDES[choice]}** — la pièce tombe sur **${SIDES[r.side]}**.`)] };
+      return send(interaction, await image('coinflip', { bet: r.bet, choice, side: r.side, net: r.net, payout: r.payout }, fb));
     }
     if (sub === 'dice') {
       const choice = interaction.options.getString('choice', true);
       const r = await ctx.casino.dice(g, u, await amount(), choice);
-      return send(interaction, { embeds: [resultEmbed(eco, r, r.win ? '🎲 Gagné !' : '🎲 Perdu', `${DIE[r.d1]} ${DIE[r.d2]} → **${r.sum}**`)] });
+      const fb = { embeds: [resultEmbed(eco, r, r.win ? '🎲 Gagné !' : '🎲 Perdu', `${DIE[r.d1]} ${DIE[r.d2]} → **${r.sum}**`)] };
+      return send(interaction, await image('dice', { bet: r.bet, choice, d1: r.d1, d2: r.d2, sum: r.sum, net: r.net, payout: r.payout, multiplier: r.multiplier }, fb));
     }
     if (sub === 'roulette') {
       const type = interaction.options.getString('type', true);
       const number = interaction.options.getInteger('number');
       const r = await ctx.casino.roulette(g, u, await amount(), type, number);
       const color = { red: '🔴', black: '⚫', green: '🟢' }[r.color];
-      return send(interaction, { embeds: [resultEmbed(eco, r, r.win ? '🎡 Gagné !' : '🎡 Perdu', `La bille s'arrête sur ${color} **${r.label}**.`)] });
+      const fb = { embeds: [resultEmbed(eco, r, r.win ? '🎡 Gagné !' : '🎡 Perdu', `La bille s'arrête sur ${color} **${r.label}**.`)] };
+      return send(interaction, await image('roulette', { bet: r.bet, type, number, n: r.n, label: r.label, color: r.color, net: r.net, payout: r.payout, doubleZero: cfg.rouletteDoubleZero }, fb));
     }
     if (sub === 'slots') {
       const r = await ctx.casino.slots(g, u, await amount());
       const title = r.jackpot ? '🎰 JACKPOT !!!' : r.multiplier > 0 ? '🎰 Gagné !' : '🎰 Perdu';
-      return send(interaction, { embeds: [resultEmbed(eco, r, title, `┃ ${r.reels.join(' ┃ ')} ┃`)] });
+      const fb = { embeds: [resultEmbed(eco, r, title, `┃ ${r.reels.join(' ┃ ')} ┃`)] };
+      return send(interaction, await image('slots', { bet: r.bet, reels: r.reels, multiplier: r.multiplier, net: r.net, payout: r.payout, jackpot: r.jackpot > 0, jackpotWon: r.jackpot }, fb));
     }
     if (sub === 'horses') {
       const horse = interaction.options.getInteger('horse', true);
       const r = await ctx.casino.horses(g, u, await amount(), horse);
-      const podium = r.order.slice(0, 3).map((h, i) => `${MEDALS[i]} ${games.HORSES[h]}`).join('\n');
-      return send(interaction, { embeds: [resultEmbed(eco, r, r.win ? '🏇 Ton cheval gagne !' : '🏇 Perdu', `Tu as parié sur ${games.HORSES[r.horse]} (cote ×${r.odds[r.horse]}).\n\n${podium}`)] });
+      const podium = r.order.slice(0, 3).map((h, i) => `${MEDALS[i]} ${games.HORSES[h].name}`).join('\n');
+      const fb = { embeds: [resultEmbed(eco, r, r.win ? '🏇 Ton cheval gagne !' : '🏇 Perdu', `Tu as parié sur ${games.HORSES[r.horse].name} (cote ×${r.odds[r.horse]}).\n\n${podium}`)] };
+      return send(interaction, await image('horses', { bet: r.bet, names: games.HORSES.map((h) => h.name), order: r.order, horse: r.horse, odds: r.odds, net: r.net }, fb));
     }
     if (sub === 'chest') {
       const tier = interaction.options.getString('tier', true);
       const r = await ctx.casino.chest(g, u, tier);
-      return send(interaction, { embeds: [resultEmbed(eco, r, games.CHESTS[tier].label, r.multiplier > 0 ? `Tu trouves **×${r.multiplier}** la valeur du coffre !` : 'Le coffre est vide…')] });
+      const fb = { embeds: [resultEmbed(eco, r, games.CHESTS[tier].label, r.multiplier > 0 ? `Tu trouves **×${r.multiplier}** la valeur du coffre !` : 'Le coffre est vide…')] };
+      return send(interaction, await image('chest', { bet: r.bet, tier, multiplier: r.multiplier, net: r.net }, fb));
     }
 
     // ── Blackjack ──
     if (sub === 'blackjack') {
       let v = await ctx.live.blackjackStart(g, u, await amount());
-      const render = (x) => {
+      const view = (x) => {
         const hide = !x.done;
         const e = (x.done ? (x.payout > x.bet ? embeds.success : x.payout === x.bet ? embeds.info : embeds.error) : embeds.gold)(x.done ? (OUTCOMES[x.outcome] ?? 'Terminé') : '🃏 Blackjack',
           `**Toi** (${x.playerValue.total}) : ${cards.show(x.player)}\n**Croupier** (${hide ? '?' : x.dealerValue.total}) : ${hide ? `${cards.label(x.dealer[0])} 🂠` : cards.show(x.dealer)}`);
@@ -132,14 +151,19 @@ module.exports = {
         return { embeds: [e], components: can ? [row(btn(`bj:${x.id}:hit`, 'Tirer', ButtonStyle.Primary), btn(`bj:${x.id}:stand`, 'Rester', ButtonStyle.Success),
           btn(`bj:${x.id}:double`, 'Doubler', ButtonStyle.Danger, x.player.length !== 2))] : [], final: x.done };
       };
-      const p = render(v);
-      await send(interaction, p);
+      const show = async (x) => {
+        const fb = view(x);
+        const { final, ...rest } = fb;
+        const out = await image('blackjack', { bet: x.bet, done: x.done, dealer: x.dealer, player: x.player, dealerTotal: x.dealerValue.total, playerTotal: x.playerValue.total, outcome: x.outcome, net: x.net }, rest, { components: rest.components });
+        return { ...out, final };
+      };
+      await send(interaction, await show(v));
       if (!v.done) {
         const msg = await interaction.fetchReply();
         collect(msg, u, {
           idle: 60_000,
-          onClick: async (i) => { v = await ctx.live.blackjackAction(v.id, u, i.customId.split(':')[2]); return render(v); },
-          onEnd: async () => { if (ctx.live.isOpen(v.id)) { v = await ctx.live.timeout(v.id); await interaction.editReply(render(v)); } },
+          onClick: async (i) => { v = await ctx.live.blackjackAction(v.id, u, i.customId.split(':')[2]); return show(v); },
+          onEnd: async () => { if (ctx.live.isOpen(v.id)) { v = await ctx.live.timeout(v.id); const { final, ...p } = await show(v); void final; await interaction.editReply(p); } },
         });
       }
       return undefined;
@@ -148,7 +172,7 @@ module.exports = {
     // ── Vidéo poker ──
     if (sub === 'poker') {
       let v = await ctx.live.pokerStart(g, u, await amount());
-      const render = (x) => {
+      const view = (x) => {
         const hand = x.hand.map((c, i) => `${x.held[i] && !x.done ? '🔒' : ''}${cards.label(c)}`).join('  ');
         if (x.done) {
           const e = (x.payout > x.bet ? embeds.success : embeds.error)(x.result ? `🂡 ${POKER_NAMES[x.result] ?? x.result}` : '🂡 Pas de gain', hand);
@@ -160,16 +184,21 @@ module.exports = {
           row(...x.hand.map((c, i) => btn(`pk:${x.id}:${i}`, `${x.held[i] ? '🔒 ' : ''}${cards.label(c)}`, x.held[i] ? ButtonStyle.Primary : ButtonStyle.Secondary))),
           row(btn(`pk:${x.id}:draw`, 'Tirer', ButtonStyle.Success))] };
       };
-      await send(interaction, render(v));
+      const show = async (x) => {
+        const { final, ...rest } = view(x);
+        const out = await image('poker', { bet: x.bet, done: x.done, hand: x.hand, held: x.held, result: x.result, net: x.net }, rest, { components: rest.components });
+        return final ? { ...out, final } : out;
+      };
+      await send(interaction, await show(v));
       const msg = await interaction.fetchReply();
       collect(msg, u, {
         idle: 90_000,
         onClick: async (i) => {
           const k = i.customId.split(':')[2];
           v = k === 'draw' ? await ctx.live.pokerDraw(v.id, u) : await ctx.live.pokerToggle(v.id, u, Number(k));
-          return render(v);
+          return show(v);
         },
-        onEnd: async () => { if (ctx.live.isOpen(v.id)) { v = await ctx.live.timeout(v.id); await interaction.editReply(render(v)); } },
+        onEnd: async () => { if (ctx.live.isOpen(v.id)) { v = await ctx.live.timeout(v.id); const { final, ...p } = await show(v); void final; await interaction.editReply(p); } },
       });
       return undefined;
     }
@@ -178,29 +207,36 @@ module.exports = {
     if (sub === 'crash') {
       const start = await ctx.live.crashStart(g, u, await amount());
       const id = start.id;
-      const live = (x) => ({ embeds: [embeds.gold('🚀 Crash', `Multiplicateur : **×${x.multiplier.toFixed(2)}**\nGain actuel : ${money(eco, Math.floor(x.bet * x.multiplier))}\n\nEncaisse avant que ça ne s'effondre !`)],
+      const liveFb = (x) => ({ embeds: [embeds.gold('🚀 Crash', `Multiplicateur : **×${x.multiplier.toFixed(2)}**\nGain actuel : ${money(eco, Math.floor(x.bet * x.multiplier))}\n\nEncaisse avant que ça ne s'effondre !`)],
         components: [row(btn(`cr:${id}:out`, '💰 Encaisser', ButtonStyle.Success))] });
-      const end = (x) => {
+      const endFb = (x) => {
         const e = x.crashed ? embeds.error('💥 Crash !', `Le multiplicateur s'est effondré à **×${x.crashPoint.toFixed(2)}**. Mise perdue.`)
           : embeds.success('💰 Encaissé !', `Tu sors à **×${x.multiplier.toFixed(2)}** (le crash était prévu à ×${x.crashPoint.toFixed(2)}).`);
         e.addFields({ name: 'Mise', value: money(eco, x.bet), inline: true }, { name: 'Gain', value: money(eco, x.payout), inline: true }, { name: 'Bilan', value: `${x.net >= 0 ? '+' : ''}${moneyPlain(eco, x.net)}`, inline: true });
         return { embeds: [e], components: [], final: true };
       };
-      await send(interaction, live({ ...start, bet: start.bet }));
+      const live = async (x) => image('crash', { bet: x.bet, done: false, crashed: false, multiplier: x.multiplier }, liveFb(x), { components: liveFb(x).components });
+      const end = async (x) => ({ ...(await image('crash', { bet: x.bet, done: true, crashed: x.crashed, multiplier: x.multiplier ?? x.crashPoint, crashPoint: x.crashPoint, net: x.net }, (({ final, ...r }) => r)(endFb(x)), { components: [] })), final: true });
+      await send(interaction, await live({ ...start, bet: start.bet }));
       const msg = await interaction.fetchReply();
       let over = false;
+      let busy = false; // une image à la fois : on saute un tick si l'envoi précédent n'est pas fini
       const timer = setInterval(async () => {
-        if (over) return;
+        if (over || busy) return;
+        busy = true;
         try {
           const t = await ctx.live.crashTick(id, u);
-          if (t.done) { over = true; clearInterval(timer); collector.stop('done'); await interaction.editReply(end(t)); } else await interaction.editReply(live(t));
-        } catch (err) { over = true; clearInterval(timer); collector.stop('done'); }
+          if (t.done) { over = true; clearInterval(timer); collector.stop('done'); const { final, ...p } = await end(t); void final; await interaction.editReply(p); } else if (!over) {
+            const p = await live(t);
+            if (!over) await interaction.editReply(p);
+          }
+        } catch (err) { over = true; clearInterval(timer); collector.stop('done'); } finally { busy = false; }
       }, 2000);
       timer.unref?.();
       const collector = collect(msg, u, {
         idle: 600_000,
         onClick: async () => { const r = await ctx.live.crashCashout(id, u); over = true; clearInterval(timer); return end(r); },
-        onEnd: async () => { clearInterval(timer); if (ctx.live.isOpen(id)) { const r = await ctx.live.timeout(id); await interaction.editReply(end(r)); } },
+        onEnd: async () => { clearInterval(timer); if (ctx.live.isOpen(id)) { const r = await ctx.live.timeout(id); const { final, ...p } = await end(r); void final; await interaction.editReply(p); } },
       });
       return undefined;
     }

@@ -3,6 +3,7 @@
 const S = (type, label, extra = {}) => ({ type, label, ...extra });
 
 module.exports = {
+  'economy.rewardImages': S('bool', 'Récompenses quotidiennes / hebdo / mensuelles en image'),
   'economy.currencySymbol': S('string', 'Symbole de la monnaie', { max: 8 }),
   'economy.currencyName': S('string', 'Nom de la monnaie', { max: 24 }),
   'economy.startingWallet': S('int', 'Argent liquide de départ', { min: 0, max: 1e9 }),
@@ -57,6 +58,7 @@ module.exports = {
   'casino.maxBet': S('int', 'Mise maximale', { min: 1, max: 1e12 }),
   'casino.dailyWagerLimit': S('int', 'Total misé max par 24 h (0 = illimité)', { min: 0, max: 1e13 }),
   'casino.dailyLossLimit': S('int', 'Perte nette max par 24 h (0 = illimité)', { min: 0, max: 1e13 }),
+  'casino.images': S('bool', 'Casino : résultats des jeux en image'),
   'casino.blockWhileIndebted': S('bool', 'Casino interdit aux membres endettés'),
   'casino.jackpotContributionPct': S('float', 'Part des pertes versée au jackpot (%)', { min: 0, max: 50 }),
   'casino.coinflipWinChancePct': S('float', 'Pile ou face : chance de gagner (%)', { min: 1, max: 99 }),
@@ -82,6 +84,7 @@ module.exports = {
   'roles.adminRoleIds': S('snowflakes', 'Rôles administrateurs (identifiants séparés par des virgules)'),
   'roles.modRoleIds': S('snowflakes', 'Rôles modérateurs'),
   'roles.supportRoleIds': S('snowflakes', 'Rôles de support (tickets)'),
+  'levels.rankCard': S('bool', 'Niveaux : carte /rank en image'),
   'levels.enabled': S('bool', 'Niveaux : gain d\'XP en écrivant'),
   'levels.xpMin': S('int', 'Niveaux : XP minimum par message', { min: 1, max: 1000 }),
   'levels.xpMax': S('int', 'Niveaux : XP maximum par message', { min: 1, max: 1000 }),
