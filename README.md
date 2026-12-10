@@ -17,6 +17,8 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Niveaux** : XP en écrivant (15–25 par message, une fois par minute, messages trop courts ignorés), courbe progressive jusqu'au niveau 200, `/rank` (barre de progression, rang, prochaine récompense), `/levels top` et `/levels rewards`. Récompenses de rôles cumulées ou remplacées, argent offert à chaque niveau (facultatif), bonus d'XP par rôle ou salon (malus possible), double XP global, salons/rôles sans XP, annonces (salon du message, salon dédié, MP ou aucune). Administration : `/admin-levels`.
 
+- **Panneau de configuration** : `/panel` (administrateurs) — activer/couper chaque module d'un clic, ouvrir une section (Économie, Casino, Niveaux, Tickets, AutoMod…) et modifier n'importe quel réglage : interrupteurs oui/non, listes de choix, sélecteurs de salons et de rôles, formulaires préremplis pour les nombres et les textes. Tout est validé avant enregistrement.
+
 Prochaines étapes : stats → panel admin + dashboard web.
 
 ## Commandes disponibles
@@ -70,7 +72,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (174 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (183 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

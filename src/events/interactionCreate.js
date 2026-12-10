@@ -7,6 +7,7 @@ const { send, ephemeral } = require('../utils/discord');
 const { KeyedLock } = require('../utils/mutex');
 const { RateLimiter } = require('../utils/rateLimit');
 const tickets = require('../tickets/components');
+const panel = require('../panel/router');
 
 const locks = new KeyedLock();
 const limiter = new RateLimiter({ max: 6, windowMs: 10_000 }); // anti-spam : 6 commandes / 10 s
@@ -38,6 +39,13 @@ module.exports = {
       const cmd = commands.get(interaction.commandName);
       if (!cmd?.autocomplete || !interaction.inGuild()) return interaction.respond([]).catch(() => {});
       try { await interaction.respond((await cmd.autocomplete(interaction, ctx)).slice(0, 25)); } catch { /* expiré */ }
+      return undefined;
+    }
+    if (panel.isPanelComponent(interaction)) {
+      try {
+        if (!interaction.inGuild()) throw new UserError('Le panneau ne fonctionne que dans un serveur.');
+        await panel.handle(interaction, ctx);
+      } catch (err) { await handleError(interaction, err, 'panel'); }
       return undefined;
     }
     if (tickets.isTicketComponent(interaction)) {

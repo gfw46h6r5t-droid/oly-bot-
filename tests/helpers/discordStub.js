@@ -48,6 +48,9 @@ if (!real) {
     setStyle(s) { this.data.style = s; return this; } setDisabled(d) { this.data.disabled = d; return this; }
     setMinLength(v) { this.data.minLength = v; return this; } setMaxLength(v) { this.data.maxLength = v; return this; }
     setRequired(v) { this.data.required = v; return this; } setPlaceholder(v) { this.data.placeholder = v; return this; }
+    setMinValues(v) { this.data.minValues = v; return this; } setMaxValues(v) { this.data.maxValues = v; return this; }
+    setChannelTypes(...t) { this.data.channelTypes = t.flat(); return this; } setValue(v) { this.data.value = v; return this; }
+    setDefaultChannels(...c) { this.data.defaults = c.flat(); return this; } setDefaultRoles(...r) { this.data.defaults = r.flat(); return this; }
     setEmoji(e) { this.data.emoji = e; return this; } addOptions(...o) { (this.data.options ||= []).push(...o.flat()); return this; }
     toJSON() { return this.data; }
   };
@@ -55,8 +58,8 @@ if (!real) {
     SlashCommandBuilder: class extends Builder { constructor() { super(1); } },
     AttachmentBuilder: class { constructor(buf, o) { this.buf = buf; this.name = o?.name; } },
     EmbedBuilder: fluent(), ActionRowBuilder: fluent(), ButtonBuilder: fluent(),
-    ModalBuilder: fluent(), TextInputBuilder: fluent(), StringSelectMenuBuilder: fluent(),
-    TextInputStyle: { Short: 1, Paragraph: 2 }, ChannelType: { GuildText: 0, GuildCategory: 4 },
+    ModalBuilder: fluent(), TextInputBuilder: fluent(), StringSelectMenuBuilder: fluent(), ChannelSelectMenuBuilder: fluent(), RoleSelectMenuBuilder: fluent(),
+    TextInputStyle: { Short: 1, Paragraph: 2 }, ChannelType: { GuildText: 0, GuildVoice: 2, GuildCategory: 4, GuildAnnouncement: 5 },
     ButtonStyle: { Primary: 1, Secondary: 2, Success: 3, Danger: 4 },
     PermissionFlagsBits: { Administrator: 8n, KickMembers: 2n, BanMembers: 4n, ManageChannels: 16n, ManageMessages: 8192n, ManageNicknames: 134217728n, ManageRoles: 268435456n, ModerateMembers: 1099511627776n },
     MessageFlags: { Ephemeral: 64 },

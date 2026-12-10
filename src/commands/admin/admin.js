@@ -12,10 +12,10 @@ const { jobAutocomplete, itemAutocomplete } = require('../economy/_helpers');
 const name = (o, ac = false) => o.setName('name').setDescription('Nom').setRequired(true).setAutocomplete(ac);
 const user = (o) => o.setName('user').setDescription('Le membre').setRequired(true);
 
-const SECTIONS = [['Économie', 'economy'], ['Bourse et crypto', 'market'], ['Casino', 'casino'], ['Immobilier', 'property'], ['Modération', 'moderation'],
-  ['AutoMod', 'automod'], ['Bienvenue et départ', 'welcome'], ['Tickets', 'tickets'], ['Niveaux', 'levels'], ['Chat Oly', 'chat'], ['Rôles et salons', 'roles'], ['Modules', 'modules']];
-const PREFIXES = { roles: ['roles.', 'channels.'], welcome: ['welcome.', 'goodbye.'] };
-const prefixesOf = (section) => PREFIXES[section] ?? [`${section}.`];
+const { SECTIONS: PANEL_SECTIONS, sectionById } = require('../../panel/sections');
+
+const SECTIONS = PANEL_SECTIONS.map((x) => [x.name, x.id]);
+const prefixesOf = (section) => sectionById(section)?.prefixes ?? [`${section}.`];
 const show = (v) => (Array.isArray(v) ? (v.length ? v.join(', ') : 'aucun') : typeof v === 'boolean' ? (v ? 'oui' : 'non') : v ?? '—');
 
 module.exports = {
