@@ -16,6 +16,7 @@ module.exports = {
   'economy.robShieldMin': S('int', 'Vol : protection d\'une victime après un vol (minutes)', { min: 0, max: 10080 }),
   'economy.robMinTargetWallet': S('int', 'Vol : liquide minimum de la cible', { min: 1, max: 1e12 }),
   'economy.robMinRobberBalance': S('int', 'Vol : fortune minimale du voleur (liquide + banque)', { min: 0, max: 1e12 }),
+  'economy.profileImages': S('bool', 'Profil (/profile) en image'),
   'economy.rewardImages': S('bool', 'Récompenses quotidiennes / hebdo / mensuelles en image'),
   'economy.currencySymbol': S('string', 'Symbole de la monnaie', { max: 8 }),
   'economy.currencyName': S('string', 'Nom de la monnaie', { max: 24 }),

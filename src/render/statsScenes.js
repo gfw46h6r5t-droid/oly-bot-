@@ -163,7 +163,7 @@ function chart(x, X, Y, w, h, series) {
   line(series.map((d) => d.messages), T.msg);
   const step = n > 16 ? Math.ceil(n / 8) : n > 8 ? 2 : 1;
   series.forEach((d, i) => {
-    if (i % step && i !== n - 1) return;
+    if (i !== n - 1 && (i % step || n - 1 - i < Math.ceil(step * 0.7))) return;
     const [, mm, dd] = d.day.split('-');
     text(x, `${dd}/${mm}`, PX + (i / (n - 1)) * PW, PY + PH + 22, { font: F(13), color: T.faint, align: i === 0 ? 'left' : i === n - 1 ? 'right' : 'center' });
   });
@@ -362,4 +362,4 @@ function statsTiles(x, p) {
   text(x, clean(p.brand, ''), W - 24, H - 20, { font: F(19, 'medium'), color: T.muted, align: 'right', maxWidth: 420 });
 }
 
-module.exports = { statsUser, statsServer, statsTop, statsTiles, topHeight, tilesHeight, clean, compact, hours, T };
+module.exports = { statsUser, statsServer, statsTop, statsTiles, topHeight, tilesHeight, clean, compact, hours, T, box, icon, squareImg, panelTitle, kvRow, head, frame, rankRow };

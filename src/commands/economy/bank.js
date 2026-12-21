@@ -8,13 +8,7 @@ const { send, tryRoles } = require('../../utils/discord');
 const { confirm } = require('../../utils/confirm');
 const { paginate } = require('../../utils/paginate');
 
-const TYPE_LABELS = {
-  start: '🎉 Ouverture', deposit: '🏦 Dépôt', withdraw: '👛 Retrait', transfer_out: '📤 Virement envoyé', transfer_in: '📥 Virement reçu',
-  daily: '🎁 Quotidien', weekly: '🎁 Hebdo', monthly: '🎁 Mensuel', work: '💼 Travail', salary: '🏢 Salaire', interest: '📈 Intérêts',
-  loan: '📜 Prêt', loan_repay: '📜 Remboursement', seizure: '⚖️ Saisie', refund: '↩️ Remboursement', purchase: '🛍️ Achat', sale: '🛍️ Vente',
-  company_create: '🏢 Création entreprise', company_deposit: '🏢 Dépôt entreprise', company_withdraw: '🏢 Retrait entreprise',
-  bankruptcy: '💥 Faillite', admin_give: '🛠️ Ajout admin', admin_take: '🛠️ Retrait admin',
-};
+const { TX_LABELS: TYPE_LABELS } = require('../../economy/txLabels');
 
 module.exports = {
   module: 'economy',

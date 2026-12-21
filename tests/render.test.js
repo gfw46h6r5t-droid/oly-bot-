@@ -134,3 +134,14 @@ test('/stats : cartes en image (membre, serveur, classements, tuiles)', opts, wi
     assert.deepEqual(p.embeds, []);
   }
 }));
+
+test('/profile : vue générale, portefeuille, patrimoine et historique en image', opts, withImages(async () => {
+  const { build } = require('../src/profile/views');
+  const ctx = await makeCtx();
+  await ctx.accounts.adjust(G, A, { wallet: 5000 }, { type: 'work' });
+  const guild = { id: G, name: 'Serveur', members: { cache: new Map([[A, { id: A, displayName: 'Alice', user: { id: A, username: 'alice' } }]]) }, client: {} };
+  for (const view of ['main', 'portfolio', 'assets', 'history']) {
+    const p = await build(ctx, guild, { view, userId: A });
+    assert.ok(p.files[0] && isPng(p.files[0].buf), view);
+  }
+}));

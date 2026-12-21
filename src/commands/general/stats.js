@@ -34,6 +34,6 @@ module.exports = {
     else if (sub === 'top') state = { view: o.getString('ranking') ?? 'top', target: '0', days };
     else state = { view: sub, target: '0', days };
     await interaction.deferReply?.();
-    return send(interaction, await build(ctx, interaction.guild, state));
+    return send(interaction, await build(ctx, (interaction.guild?.id ? interaction.guild : { name: 'Serveur', ...interaction.guild, id: interaction.guildId }), state));
   },
 };

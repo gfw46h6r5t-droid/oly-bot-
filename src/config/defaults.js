@@ -166,6 +166,7 @@ module.exports = {
   },
   economy: {
     rewardImages: true,
+    profileImages: true,
     blockTransferWhileIndebted: false,
     robEnabled: true,
     robSuccessPct: 40,

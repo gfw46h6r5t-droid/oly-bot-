@@ -25,7 +25,9 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Statistiques** (style Statbot) : suivi des messages par membre et par salon, du temps passé en vocal (salon AFK exclu), des émojis, des arrivées et départs. `/stats user` (carte d'un membre : rangs, messages et vocal sur 1/7/14 jours, salons et émojis favoris, jours actifs, graphique), `/stats server` (vue d'ensemble), `/stats top` (classements membres / salons / émojis), `/stats economy` (argent en circulation, transactions, capitalisation et volumes bourse/crypto, casino) et `/stats community` (membres, tickets, signalements, sanctions). Menu et boutons pour changer de vue et de période (7, 14, 30 jours). Réglages dans `/panel` → Statistiques (salons ignorés, vocal, images).
 
-Prochaines étapes : profil membre complet → panel admin + dashboard web.
+- **Profil complet** : `/profile [membre] [section]` — carte en image avec avatar, titre, métier, fortune totale et classement, liquide, banque, actions, crypto, immobilier, véhicules, entreprises, dette, niveau et XP, répartition de la fortune et évolution de l'argent sur 30 jours. Menu : portefeuille (positions et plus-values), patrimoine (biens, loyers, entreprises, objets), historique financier (dernières transactions).
+
+Prochaines étapes : tableau de bord web (OAuth2 Discord) → panel admin + dashboard web.
 
 ## Commandes disponibles
 
@@ -78,7 +80,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (204 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (209 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

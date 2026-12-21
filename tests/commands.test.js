@@ -132,7 +132,7 @@ test('/leaderboard, /profile, /help', async () => {
   const ctx = await makeCtx();
   await ctx.accounts.getAccount(G, A);
   assert.match((await run(ctx, 'leaderboard', { user: A })).text(), /Classement/);
-  assert.match((await run(ctx, 'profile', { user: A })).text(), /Fortune nette/);
+  assert.match((await run(ctx, 'profile', { user: A })).text(), /Fortune totale/);
   const h = await run(ctx, 'help', { user: A });
   assert.match(h.text(), /\/balance/);
   assert.match(h.text(), /\/admin/);

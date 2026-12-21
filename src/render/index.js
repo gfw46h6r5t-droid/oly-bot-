@@ -2,9 +2,10 @@
 const log = require('../utils/logger');
 const D = require('./draw');
 const SS = require('./statsScenes');
+const PS = require('./profileScenes');
 
-const scenes = { ...require('./scenes'), statsUser: SS.statsUser, statsServer: SS.statsServer, statsTop: SS.statsTop, statsTiles: SS.statsTiles };
-const SIZES = { statsUser: () => [1200, 860], statsServer: () => [1200, 860], statsTop: (p) => [1200, SS.topHeight(p)], statsTiles: (p) => [1200, SS.tilesHeight(p)] };
+const scenes = { ...require('./scenes'), statsUser: SS.statsUser, statsServer: SS.statsServer, statsTop: SS.statsTop, statsTiles: SS.statsTiles, profileCard: PS.profileCard, profileList: PS.profileList };
+const SIZES = { statsUser: () => [1200, 860], statsServer: () => [1200, 860], statsTop: (p) => [1200, SS.topHeight(p)], statsTiles: (p) => [1200, SS.tilesHeight(p)], profileCard: () => [1200, 900], profileList: (p) => [1200, PS.listHeight(p)] };
 
 /** Images générées : true si la bibliothèque de dessin est disponible sur cette machine. */
 const available = () => process.env.DISABLE_IMAGES !== '1' && !!D.canvasLib();
