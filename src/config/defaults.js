@@ -40,6 +40,12 @@ module.exports = {
     logChannelId: null,
     dmInviter: true,
   },
+  promo: {
+    inviteCode: null,
+    weeklyEnabled: true,
+    weeklyChannelId: null,
+    weeklyPrize: 5000,
+  },
   bump: {
     enabled: true,
     intervalMin: 120,

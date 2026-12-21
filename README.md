@@ -27,7 +27,7 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Profil complet** : `/profile [membre] [section]` — carte en image avec avatar, titre, métier, fortune totale et classement, liquide, banque, actions, crypto, immobilier, véhicules, entreprises, dette, niveau et XP, répartition de la fortune et évolution de l'argent sur 30 jours. Menu : portefeuille (positions et plus-values), patrimoine (biens, loyers, entreprises, objets), historique financier (dernières transactions).
 
-- **Invitations et bump** : le bot sait qui a invité chaque nouveau membre (permission « Gérer le serveur » nécessaire). Une invitation est validée quand le membre reste 24 h et que son compte a plus de 7 jours ; l'inviteur gagne 500 pièces et débloque des rôles à paliers (`/invites reward-add`). `/invites info|top|who|rewards|bumps`, classement « Top invitations » dans `/stats`, variables `{inviter}` et `{invites}` dans le message de bienvenue. Bump Disboard détecté automatiquement : récompense pour celui qui bump et rappel toutes les 2 h dans le salon (rôle à mentionner réglable). Réglages : `/panel` → Invitations et bump.
+- **Invitations et bump** : le bot sait qui a invité chaque nouveau membre (permission « Gérer le serveur » nécessaire). Une invitation est validée quand le membre reste 24 h et que son compte a plus de 7 jours ; l'inviteur gagne 500 pièces et débloque des rôles à paliers (`/invites reward-add`). `/invites info|top|who|rewards|bumps`, classement « Top invitations » dans `/stats`, variables `{inviter}` et `{invites}` dans le message de bienvenue. Bump Disboard détecté automatiquement : récompense pour celui qui bump et rappel toutes les 2 h dans le salon (rôle à mentionner réglable). Réglages : `/panel` → Invitations et bump. `/promo setup #salon` met tout en place en une fois (lien permanent, rôles Recruteur / Ambassadeur / Légende du recrutement, rôle Bumpeur avec bouton d'inscription, `{inviter}` dans la bienvenue, annonce épinglée) ; classement des meilleurs inviteurs publié chaque dimanche à 18 h avec un prix pour le premier ; `/promo link` affiche le lien permanent.
 
 Prochaines étapes : tableau de bord web (OAuth2 Discord) → panel admin + dashboard web.
 
@@ -82,7 +82,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (216 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (220 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

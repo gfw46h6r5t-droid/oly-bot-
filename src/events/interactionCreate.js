@@ -10,6 +10,7 @@ const tickets = require('../tickets/components');
 const panel = require('../panel/router');
 const statsRouter = require('../stats/router');
 const profileRouter = require('../profile/router');
+const promo = require('../growth/promo');
 
 const locks = new KeyedLock();
 const limiter = new RateLimiter({ max: 6, windowMs: 10_000 }); // anti-spam : 6 commandes / 10 s
@@ -41,6 +42,10 @@ module.exports = {
       const cmd = commands.get(interaction.commandName);
       if (!cmd?.autocomplete || !interaction.inGuild()) return interaction.respond([]).catch(() => {});
       try { await interaction.respond((await cmd.autocomplete(interaction, ctx)).slice(0, 25)); } catch { /* expiré */ }
+      return undefined;
+    }
+    if (promo.isPromoComponent(interaction)) {
+      try { if (!interaction.inGuild()) throw new UserError('Uniquement sur un serveur.'); await promo.toggleBumper(ctx, interaction); } catch (err) { await handleError(interaction, err, 'promo'); }
       return undefined;
     }
     if (profileRouter.isProfileComponent(interaction)) {

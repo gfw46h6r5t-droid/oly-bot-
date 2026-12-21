@@ -11,6 +11,35 @@ const cache = new Map();
 const vanity = new Map();
 const noAccess = new Set();
 const locks = new KeyedLock();
+const PARIS = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', hour: '2-digit', hour12: false });
+const { dayKey } = require('../stats/stats');
+
+/** Dimanche à partir de 18 h (heure de Paris) → clé de la semaine, sinon null. */
+function weeklySlot(now) {
+  const parts = Object.fromEntries(PARIS.formatToParts(new Date(now)).map((p) => [p.type, p.value]));
+  return parts.weekday === 'Sun' && Number(parts.hour) >= 18 ? dayKey(now) : null;
+}
+
+/** Publie le classement hebdomadaire des inviteurs et récompense le premier. */
+async function postWeekly(ctx, guild, cfg) {
+  const ch = await guild.channels.fetch(cfg.promo.weeklyChannelId).catch(() => null);
+  if (!ch) return false;
+  const rows = await ctx.growth.weeklyTop(guild.id, 5);
+  const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+  const sym = cfg.economy.currencySymbol;
+  let prize = '';
+  if (rows.length && cfg.promo.weeklyPrize > 0) {
+    await ctx.accounts.adjust(guild.id, rows[0].id, { wallet: cfg.promo.weeklyPrize }, { type: 'weekly_invites_prize', note: 'Meilleur inviteur de la semaine' });
+    prize = `\n\n🏆 <@${rows[0].id}> remporte **${cfg.promo.weeklyPrize} ${sym}** !`;
+  }
+  const link = cfg.promo.inviteCode ? `\n\n👉 Ton lien perso : clic droit sur le serveur → **Inviter des amis**. Lien du serveur : https://discord.gg/${cfg.promo.inviteCode}` : '';
+  const body = rows.length
+    ? `${rows.map((r, i) => `${medals[i]} <@${r.id}> — **${r.n}** invitation${r.n > 1 ? 's' : ''}`).join('\n')}${prize}`
+    : 'Personne n\'a invité de nouveau membre cette semaine… La place de numéro 1 est libre ! 👀';
+  await ch.send({ embeds: [embeds.gold('📣 Meilleurs inviteurs de la semaine', `${body}${link}\n\nChaque ami qui reste 24 h te rapporte **${cfg.invites.rewardCoins} ${sym}**. Score : \`/invites info\``)], allowedMentions: { users: rows.slice(0, 1).map((r) => r.id) } });
+  return true;
+}
+
 
 async function snapshot(guild) {
   const invites = await guild.invites.fetch();
@@ -124,6 +153,10 @@ async function tick(ctx, client) {
     try {
       const cfg = await ctx.settings.get(guild.id);
       if (cfg.modules.invites === false) continue;
+      const week = weeklySlot(ctx.now());
+      if (week && cfg.promo.weeklyEnabled && cfg.promo.weeklyChannelId && await ctx.growth.claimWeek(guild.id, week)) {
+        await postWeekly(ctx, guild, cfg).catch((e) => log.warn(`Classement hebdomadaire : ${e.message}`));
+      }
       const paid = await ctx.growth.payDue(guild.id);
       for (const p of paid) {
         const counts = await ctx.growth.counts(guild.id, p.inviterId);
@@ -152,4 +185,4 @@ async function tick(ctx, client) {
   } catch (err) { log.warn(`Bump : rappel en erreur (${err.message})`); }
 }
 
-module.exports = { loadGuild, loadAll, onInviteCreate, onInviteDelete, resolveInviter, onJoin, onLeave, onMessage, tick, DISBOARD_ID, _cache: cache };
+module.exports = { weeklySlot, postWeekly, loadGuild, loadAll, onInviteCreate, onInviteDelete, resolveInviter, onJoin, onLeave, onMessage, tick, DISBOARD_ID, _cache: cache };

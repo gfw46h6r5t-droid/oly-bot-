@@ -100,6 +100,19 @@ module.exports = function createGrowth(ctx) {
   /** Rôles mérités pour un total d'invitations. */
   async function rolesFor(g, total) { return (await listRewards(g)).filter((r) => r.count <= total).map((r) => r.role_id); }
 
+  /** Meilleurs inviteurs sur les 7 derniers jours (arrivées valides toujours présentes). */
+  const weeklyTop = (g, limit = 5) => db.all(`SELECT inviter_id AS id, COUNT(*) AS n FROM invite_joins WHERE guild_id = ? AND inviter_id IS NOT NULL
+    AND fake = 0 AND rejoin = 0 AND left_at IS NULL AND joined_at >= ? GROUP BY inviter_id ORDER BY n DESC, MIN(joined_at) LIMIT ?`, [g, ctx.now() - 7 * DAY, limit]);
+
+  /** Marque la semaine comme publiée ; false si elle l'était déjà. */
+  async function claimWeek(g, weekKey) {
+    await ctx.accounts.ensureGuild(g);
+    const r = await db.get('SELECT last_weekly FROM promo_state WHERE guild_id = ?', [g]);
+    if (r?.last_weekly === weekKey) return false;
+    await db.run('INSERT INTO promo_state(guild_id,last_weekly) VALUES(?,?) ON CONFLICT(guild_id) DO UPDATE SET last_weekly = excluded.last_weekly', [g, weekKey]);
+    return true;
+  }
+
   // ── Bumps (Disboard) ──
   async function recordBump(g, userId, channelId) {
     const cfg = (await settings.get(g)).bump;
@@ -125,5 +138,5 @@ module.exports = function createGrowth(ctx) {
   const bumpState = (g) => db.get('SELECT * FROM bump_state WHERE guild_id = ?', [g]);
   const bumpTop = (g, limit = 10) => db.all('SELECT user_id AS id, bumps AS n FROM bump_users WHERE guild_id = ? ORDER BY bumps DESC, user_id LIMIT ?', [g, limit]);
 
-  return { recordJoin, recordLeave, counts, top, inviterOf, addBonus, resetUser, payDue, addReward, removeReward, listRewards, rolesFor, recordBump, dueBumps, bumpState, bumpTop };
+  return { weeklyTop, claimWeek, recordJoin, recordLeave, counts, top, inviterOf, addBonus, resetUser, payDue, addReward, removeReward, listRewards, rolesFor, recordBump, dueBumps, bumpState, bumpTop };
 };

@@ -25,6 +25,7 @@ if (!real) {
     setMaxValue(v) { this.json.max_value = v; return this; }
     setMinLength(v) { this.json.min_length = v; return this; }
     setMaxLength(v) { this.json.max_length = v; return this; }
+    addChannelTypes(...t) { this.json.channel_types = t.flat(); return this; }
     setDefaultMemberPermissions(p) { this.json.default_member_permissions = String(p); return this; }
     setDMPermission() { return this; }
     _add(type, fn) { const b = new Builder(type); fn(b); (this.json.options ||= []).push(b.json); return this; }

@@ -533,3 +533,10 @@ CREATE TABLE bump_users (
   bumps    INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (guild_id, user_id)
 );
+
+-- ── 012_promo ──
+-- Promotion : dernier classement hebdomadaire publié.
+CREATE TABLE promo_state (
+  guild_id    TEXT PRIMARY KEY,
+  last_weekly TEXT
+);
