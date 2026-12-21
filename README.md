@@ -23,7 +23,9 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Vol** : `/rob @membre` — 40 % de chances de voler 10 à 30 % de son argent liquide (la banque est protégée) ; sinon le voleur est pris et paie une amende (15 % de sa fortune, 250 minimum) reversée à la victime. Délai de 2 h entre deux tentatives, victime protégée 1 h après un vol. Tout est réglable dans `/panel` → Économie.
 
-Prochaines étapes : stats → panel admin + dashboard web.
+- **Statistiques** (style Statbot) : suivi des messages par membre et par salon, du temps passé en vocal (salon AFK exclu), des émojis, des arrivées et départs. `/stats user` (carte d'un membre : rangs, messages et vocal sur 1/7/14 jours, salons et émojis favoris, jours actifs, graphique), `/stats server` (vue d'ensemble), `/stats top` (classements membres / salons / émojis), `/stats economy` (argent en circulation, transactions, capitalisation et volumes bourse/crypto, casino) et `/stats community` (membres, tickets, signalements, sanctions). Menu et boutons pour changer de vue et de période (7, 14, 30 jours). Réglages dans `/panel` → Statistiques (salons ignorés, vocal, images).
+
+Prochaines étapes : profil membre complet → panel admin + dashboard web.
 
 ## Commandes disponibles
 
@@ -76,7 +78,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (195 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (204 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

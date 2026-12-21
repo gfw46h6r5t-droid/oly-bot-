@@ -351,4 +351,5 @@ function rankCard(x, p) {
   if (p.brand) text(x, p.brand.toUpperCase(), W - 44, H - 30, { font: F(15, 'medium'), color: 'rgba(255,255,255,0.35)', align: 'right', spacing: 3, maxWidth: 420 });
 }
 
+
 module.exports = { coinflip, dice, roulette, slots, horses, chest, blackjack, poker, crash, reward, rankCard, WHEEL_EU, WHEEL_US };

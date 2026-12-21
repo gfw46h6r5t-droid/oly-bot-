@@ -27,8 +27,8 @@ async function main() {
   const ctx = createContext({ db });
   const refunded = await ctx.casino.recoverSessions();
   if (refunded) log.warn(`${refunded} partie(s) de casino interrompue(s) remboursée(s).`);
-  const FULL_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent];
-  const BASE_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages];
+  const FULL_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildVoiceStates];
+  const BASE_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates];
   const commands = loadCommands();
   const events = fs.readdirSync(path.join(__dirname, 'events')).filter((f) => f.endsWith('.js')).map((f) => require(path.join(__dirname, 'events', f)));
 
@@ -49,6 +49,8 @@ async function main() {
   }
   let client = buildClient(FULL_INTENTS, false);
   setInterval(() => { ctx.automod.sweep(Date.now()); ctx.protection.sweep(Date.now()); }, 5 * 60_000).unref();
+  setInterval(() => { ctx.stats.flush().catch((e) => log.warn(`Statistiques : écriture différée (${e.message})`)); }, 60_000).unref();
+  setInterval(() => { ctx.stats.prune().catch(() => {}); }, 6 * 3_600_000).unref();
 
   process.on('unhandledRejection', (err) => log.error('unhandledRejection', err));
   process.on('uncaughtException', (err) => log.error('uncaughtException', err));
@@ -59,6 +61,7 @@ async function main() {
     stopping = true;
     log.info(`${signal} reçu : arrêt propre…`);
     client.scheduler.stop();
+    try { await ctx.stats.flush(); } catch (e) { log.warn('Statistiques non enregistrées', e.message); }
     try { await createBackup(db, env.backupDir, env.backupKeep, 'shutdown'); } catch (e) { log.warn('Sauvegarde d\'arrêt impossible', e.message); }
     await client.destroy();
     await db.close();

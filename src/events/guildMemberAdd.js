@@ -7,6 +7,7 @@ module.exports = {
   name: 'guildMemberAdd',
   async execute(member, client) {
     const { ctx } = client;
+    if (!member.user?.bot) ctx.stats.recordMember(member.guild.id, 'join').catch((err) => log.warn(`Statistiques : arrivée non comptée (${err.message})`));
     let protection = null;
     try { protection = await handleJoin(ctx, member); } catch (err) { log.error('Protection anti-raid : erreur', err); }
     // Pas de bienvenue pour un membre sanctionné par la protection ni pendant un raid.

@@ -116,3 +116,21 @@ test('/daily et /rank en image', opts, withImages(async () => {
   assert.equal(fileOfReply(t), undefined);
   assert.match(t.text(), /niveau/);
 }));
+
+test('/stats : cartes en image (membre, serveur, classements, tuiles)', opts, withImages(async () => {
+  const { build } = require('../src/stats/views');
+  const ctx = await makeCtx();
+  for (let i = 0; i < 5; i += 1) ctx.stats.recordMessage(G, A, '10000000000000001', 'gg 🔥');
+  ctx.stats.voiceJoin(G, A, '10000000000000003'); ctx.advance(3_600_000); ctx.stats.voiceLeave(G, A);
+  const guild = {
+    id: G, name: 'Serveur 🦩', memberCount: 10, createdTimestamp: 0, iconURL: () => null,
+    members: { cache: new Map([[A, { id: A, displayName: 'Alice', joinedTimestamp: 0, user: { id: A, username: 'alice', createdTimestamp: 0 }, displayAvatarURL: () => null }]]), fetch: async () => new Map() },
+    channels: { cache: new Map([['10000000000000001', { name: '💬┊général' }], ['10000000000000003', { name: 'Vocal' }]]) },
+    client: { users: { fetch: async () => null } },
+  };
+  for (const view of ['me', 'overview', 'top', 'emoji', 'economy', 'community']) {
+    const p = await build(ctx, guild, { view, target: view === 'me' ? A : '0', days: 14 });
+    assert.ok(p.files[0] && isPng(p.files[0].buf), view);
+    assert.deepEqual(p.embeds, []);
+  }
+}));

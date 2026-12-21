@@ -124,6 +124,7 @@ function preloadEmoji() {
   return preloaded;
 }
 const emojiImage = (e) => (e ? emojiCache.get(fileOf(e)) ?? null : null);
+const hasEmoji = (e) => !!emojiImage(e);
 
 function emoji(x, e, cx, cy, size) {
   const img = emojiImage(e);
@@ -297,6 +298,6 @@ function die(x, value, cx, cy, size, { tilt = 0, glow = 'rgba(34,197,94,0.6)' } 
 }
 
 module.exports = {
-  W, H, C, F, canvasLib, preloadEmoji, roundRect, text, measure, background, loadAvatar, emoji, avatar, coin, pill, panel, header, footer, verdict,
+  W, H, C, F, canvasLib, preloadEmoji, hasEmoji, roundRect, text, measure, background, loadAvatar, emoji, avatar, coin, pill, panel, header, footer, verdict,
   playingCard, die, suitPath, fmt, signed,
 };

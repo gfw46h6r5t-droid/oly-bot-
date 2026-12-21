@@ -50,7 +50,12 @@ async function home(ctx, guildId, notice = null) {
   const menu = new StringSelectMenuBuilder().setCustomId('panel:section').setPlaceholder('📂 Ouvrir une section…')
     .addOptions(SECTIONS.map((s) => ({ label: s.name, value: s.id, emoji: s.emoji, description: `${keysOf(s.id).length} réglages` })));
   const buttons = MODULES.map(([id, emoji, label]) => btn(`panel:mod:${id}:home`, label, cfg.modules[id] !== false ? ButtonStyle.Success : ButtonStyle.Secondary, { emoji }));
-  return { embeds: [e], components: [row(menu), row(...buttons.slice(0, 5)), row(...buttons.slice(5, 10)), row(btn('panel:close', 'Fermer', ButtonStyle.Danger))] };
+  const rows = [];
+  for (let i = 0; i < buttons.length; i += 5) rows.push(row(...buttons.slice(i, i + 5)));
+  const close = btn('panel:close', 'Fermer', ButtonStyle.Danger);
+  if (rows.length < 3) rows.push(row(close));
+  else if (rows.at(-1).components.length < 5) rows.at(-1).addComponents(close);
+  return { embeds: [e], components: [row(menu), ...rows.slice(0, 4)] };
 }
 
 async function section(ctx, guildId, id, page = 0, notice = null) {
