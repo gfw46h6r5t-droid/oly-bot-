@@ -3,7 +3,7 @@
 module.exports = {
   modules: {
     economy: true, stocks: true, crypto: true, casino: true, property: true, welcome: true,
-    moderation: true, tickets: true, levels: true, chat: true, stats: true,
+    moderation: true, tickets: true, levels: true, chat: true, stats: true, invites: true,
   },
   roles: { adminRoleIds: [], modRoleIds: [], supportRoleIds: [] },
   channels: { logChannelId: null, transactionLogChannelId: null, modLogChannelId: null },
@@ -31,6 +31,21 @@ module.exports = {
     useEmbed: true,
     title: '👋 Au revoir',
     imageUrl: null,
+  },
+  invites: {
+    enabled: true,
+    rewardCoins: 500,
+    holdHours: 24,
+    minAccountAgeDays: 7,
+    logChannelId: null,
+    dmInviter: true,
+  },
+  bump: {
+    enabled: true,
+    intervalMin: 120,
+    rewardCoins: 200,
+    reminderRoleId: null,
+    reminderMessage: '⏰ Le serveur peut être bumpé ! Tapez **/bump** pour le faire remonter sur Disboard.',
   },
   stats: {
     trackMessages: true,

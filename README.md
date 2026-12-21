@@ -27,6 +27,8 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Profil complet** : `/profile [membre] [section]` — carte en image avec avatar, titre, métier, fortune totale et classement, liquide, banque, actions, crypto, immobilier, véhicules, entreprises, dette, niveau et XP, répartition de la fortune et évolution de l'argent sur 30 jours. Menu : portefeuille (positions et plus-values), patrimoine (biens, loyers, entreprises, objets), historique financier (dernières transactions).
 
+- **Invitations et bump** : le bot sait qui a invité chaque nouveau membre (permission « Gérer le serveur » nécessaire). Une invitation est validée quand le membre reste 24 h et que son compte a plus de 7 jours ; l'inviteur gagne 500 pièces et débloque des rôles à paliers (`/invites reward-add`). `/invites info|top|who|rewards|bumps`, classement « Top invitations » dans `/stats`, variables `{inviter}` et `{invites}` dans le message de bienvenue. Bump Disboard détecté automatiquement : récompense pour celui qui bump et rappel toutes les 2 h dans le salon (rôle à mentionner réglable). Réglages : `/panel` → Invitations et bump.
+
 Prochaines étapes : tableau de bord web (OAuth2 Discord) → panel admin + dashboard web.
 
 ## Commandes disponibles
@@ -80,7 +82,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (209 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (216 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 
@@ -125,7 +127,7 @@ tests/                tests unitaires et d'intégration
 
 1. **Portail développeur Discord → ton application → Bot** : active **Server Members Intent** et **Message Content Intent**. Sans eux le bot démarre quand même (mode limité : pas d'AutoMod ni d'anti-raid) et le signale dans ses logs et dans `/automod status`.
 2. **Permissions du bot** : réinvite-le avec ce lien (remplace `TON_CLIENT_ID` par la valeur de `DISCORD_CLIENT_ID`) :
-   `https://discord.com/oauth2/authorize?client_id=TON_CLIENT_ID&scope=bot%20applications.commands&permissions=1099914669270`
+   `https://discord.com/oauth2/authorize?client_id=TON_CLIENT_ID&scope=bot%20applications.commands&permissions=1099914669302`
    (expulser, bannir, gérer salons/rôles/pseudos/messages, mettre en sourdine, voir le journal d'audit).
 3. **Rôle du bot** : dans *Paramètres du serveur → Rôles*, place le rôle du bot **au-dessus** des rôles qu'il doit pouvoir sanctionner.
 4. `/automod log-channel` : salon où sont journalisées les sanctions.

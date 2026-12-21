@@ -14,6 +14,7 @@ const SECTIONS = [
   { id: 'levels', name: 'Niveaux', emoji: '⭐', module: 'levels', prefixes: ['levels.'] },
   { id: 'chat', name: 'Chat Oly', emoji: '💬', module: 'chat', prefixes: ['chat.'] },
   { id: 'stats', name: 'Statistiques', emoji: '📊', module: 'stats', prefixes: ['stats.'] },
+  { id: 'growth', name: 'Invitations et bump', emoji: '📣', module: 'invites', prefixes: ['invites.', 'bump.'] },
   { id: 'roles', name: 'Rôles et salons', emoji: '🔧', module: null, prefixes: ['roles.', 'channels.'] },
   { id: 'modules', name: 'Modules', emoji: '🧩', module: null, prefixes: ['modules.'] },
 ];
@@ -21,7 +22,7 @@ const SECTIONS = [
 /** Modules activables (boutons du panneau). */
 const MODULES = [
   ['economy', '💰', 'Économie'], ['stocks', '📈', 'Bourse'], ['crypto', '🪙', 'Crypto'], ['casino', '🎰', 'Casino'], ['property', '🏠', 'Immobilier'],
-  ['moderation', '🛡️', 'Modération'], ['welcome', '👋', 'Bienvenue'], ['tickets', '🎫', 'Tickets'], ['levels', '⭐', 'Niveaux'], ['chat', '💬', 'Chat Oly'], ['stats', '📊', 'Stats'],
+  ['moderation', '🛡️', 'Modération'], ['welcome', '👋', 'Bienvenue'], ['tickets', '🎫', 'Tickets'], ['levels', '⭐', 'Niveaux'], ['chat', '💬', 'Chat Oly'], ['stats', '📊', 'Stats'], ['invites', '📣', 'Invitations'],
 ];
 
 const sectionById = (id) => SECTIONS.find((s) => s.id === id) ?? null;

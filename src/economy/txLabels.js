@@ -13,6 +13,7 @@ const TX_LABELS = {
   order_reserve: '📈 Ordre réservé', order_filled: '📈 Ordre exécuté', order_refund: '📈 Ordre remboursé', order_expired: '📈 Ordre expiré',
   delist_payout: '📈 Rachat d\'actions', market_bankrupt: '💥 Faillite d\'une société',
   property_buy: '🏠 Achat immobilier', property_sell: '🏠 Vente immobilière', property_rent: '🏠 Loyers',
+  invite_reward: '📣 Récompense d\'invitation', bump_reward: '⏫ Récompense de bump',
   level_reward: '⭐ Récompense de niveau', rob_gain: '🦹 Vol réussi', rob_victim: '🦹 Volé', rob_fine: '🚓 Amende', rob_compensation: '🚓 Dédommagement',
 };
 const txLabel = (type) => TX_LABELS[type] ?? `• ${type}`;

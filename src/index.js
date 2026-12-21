@@ -27,8 +27,8 @@ async function main() {
   const ctx = createContext({ db });
   const refunded = await ctx.casino.recoverSessions();
   if (refunded) log.warn(`${refunded} partie(s) de casino interrompue(s) remboursée(s).`);
-  const FULL_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildVoiceStates];
-  const BASE_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates];
+  const FULL_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildInvites];
+  const BASE_INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildInvites];
   const commands = loadCommands();
   const events = fs.readdirSync(path.join(__dirname, 'events')).filter((f) => f.endsWith('.js')).map((f) => require(path.join(__dirname, 'events', f)));
 

@@ -13,6 +13,7 @@ const VIEWS = {
   msgChannels: { label: 'Top salons · messages', emoji: '#️⃣', desc: 'Les salons textuels les plus actifs' },
   voiceChannels: { label: 'Top salons vocaux', emoji: '🎙️', desc: 'Les salons vocaux les plus fréquentés' },
   emoji: { label: 'Top émojis', emoji: '😀', desc: 'Les émojis les plus utilisés' },
+  invites: { label: 'Top invitations', emoji: '📣', desc: 'Les membres qui ont invité le plus de monde' },
   economy: { label: 'Économie et jeux', emoji: '💰', desc: 'Argent, bourse, crypto, casino' },
   community: { label: 'Communauté et modération', emoji: '🛡️', desc: 'Membres, tickets, sanctions' },
 };
@@ -107,11 +108,12 @@ async function dataServer(ctx, guild, days) {
 
 /** Lignes de classement prêtes à dessiner (+ images à charger). */
 async function rankRows(ctx, guild, { by, kind, days, limit }, images, prefix) {
-  const rows = by === 'emoji' ? await ctx.stats.topEmoji(guild.id, { days, limit }) : await ctx.stats.top(guild.id, { by, kind, days, limit });
-  const names = by === 'user' ? await userNames(guild, rows.map((r) => r.id)) : null;
+  const rows = by === 'emoji' ? await ctx.stats.topEmoji(guild.id, { days, limit })
+    : by === 'inviter' ? await ctx.growth.top(guild.id, limit) : await ctx.stats.top(guild.id, { by, kind, days, limit });
+  const names = by === 'user' || by === 'inviter' ? await userNames(guild, rows.map((r) => r.id)) : null;
   return rows.map((r, i) => {
     const value = kind === 'voice' ? `${hours(r.n)} h` : compact(r.n);
-    if (by === 'user') {
+    if (by === 'user' || by === 'inviter') {
       const info = names.get(r.id);
       if (info?.avatar) images[`${prefix}${i}`] = info.avatar;
       return { rank: i + 1, label: info?.name ?? 'Ancien membre', value, imgKey: `${prefix}${i}`, mention: `<@${r.id}>` };
@@ -140,6 +142,7 @@ async function sectionsFor(ctx, guild, view, days, images) {
     msgChannels: [{ by: 'channel', kind: 'messages' }, 'Salons textuels', 'msg'],
     voiceChannels: [{ by: 'channel', kind: 'voice' }, 'Salons vocaux', 'voice'],
     emoji: [{ by: 'emoji', kind: 'uses' }, 'Émojis', 'emoji'],
+    invites: [{ by: 'inviter', kind: 'invites' }, 'Invitations (depuis le début)', 'people'],
   }[view];
   const rows = await rankRows(ctx, guild, { ...spec[0], days, limit: 10 }, images, 'r');
   return { subtitle: `Top 10 · ${spec[1]}`, sections: [{ title: spec[1], icon: spec[2], cols: split(rows) }], rows };

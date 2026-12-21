@@ -3,10 +3,12 @@ const log = require('../utils/logger');
 const { handleMessage } = require('../moderation/handlers');
 const levels = require('../levels/handler');
 const tracking = require('../stats/tracking');
+const growth = require('../growth/tracker');
 
 module.exports = {
   name: 'messageCreate',
   async execute(message, client) {
+    if (message.author?.id === growth.DISBOARD_ID) { try { await growth.onMessage(client.ctx, message); } catch (err) { log.error('Bump : erreur', err); } return; }
     try { await tracking.onMessage(client.ctx, message); } catch (err) { log.error('Statistiques : erreur', err); }
     let violation = null;
     try { violation = await handleMessage(client.ctx, message); } catch (err) { log.error('AutoMod : erreur de traitement', err); }

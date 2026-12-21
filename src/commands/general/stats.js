@@ -6,7 +6,7 @@ const { build, VIEWS } = require('../../stats/views');
 
 const PERIOD = (o) => o.setName('period').setDescription('Période (14 jours par défaut)').setRequired(false)
   .addChoices({ name: '7 jours', value: 7 }, { name: '14 jours', value: 14 }, { name: '30 jours', value: 30 });
-const RANKINGS = ['top', 'msgUsers', 'voiceUsers', 'msgChannels', 'voiceChannels', 'emoji'];
+const RANKINGS = ['top', 'msgUsers', 'voiceUsers', 'msgChannels', 'voiceChannels', 'emoji', 'invites'];
 
 module.exports = {
   module: 'stats',
