@@ -106,6 +106,16 @@ test('réponse nettoyée : @everyone neutralisé, vide ignoré, panne de l\'API 
   assert.equal(await b.ctx.chat.handle(b.mk('oly yo')), null);
 });
 
+test('personnalité par défaut : méchante, avec des limites qui restent même si la personnalité change', async () => {
+  const { ctx, calls, mk } = await setup();
+  await ctx.chat.handle(mk('oly bonjour'));
+  assert.match(calls[0].system, /ultra méchant/);
+  await ctx.settings.set(G, 'chat.persona', 'Tu es pire que tout.');
+  await ctx.chat.handle(mk('oly bonjour', { author: 'u2' }));
+  assert.ok(!calls[1].system.includes('ultra méchant'));
+  for (const c of calls) { assert.match(c.system, /jamais d'attaque sur l'origine/); assert.match(c.system, /3114/); }
+});
+
 test('personnalité et mot déclencheur personnalisés', async () => {
   const { ctx, calls, mk } = await setup();
   await ctx.settings.set(G, 'chat.persona', 'Tu es un pirate sarcastique.');
