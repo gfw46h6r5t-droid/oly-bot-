@@ -29,6 +29,8 @@ Bot Discord tout-en-un (un seul bot, un seul token). Ce dépôt contient actuell
 
 - **Invitations et bump** : le bot sait qui a invité chaque nouveau membre (permission « Gérer le serveur » nécessaire). Une invitation est validée quand le membre reste 24 h et que son compte a plus de 7 jours ; l'inviteur gagne 500 pièces et débloque des rôles à paliers (`/invites reward-add`). `/invites info|top|who|rewards|bumps`, classement « Top invitations » dans `/stats`, variables `{inviter}` et `{invites}` dans le message de bienvenue. Bump Disboard détecté automatiquement : récompense pour celui qui bump et rappel toutes les 2 h dans le salon (rôle à mentionner réglable). Réglages : `/panel` → Invitations et bump. `/promo setup #salon` met tout en place en une fois (lien permanent, rôles Recruteur / Ambassadeur / Légende du recrutement, rôle Bumpeur avec bouton d'inscription, `{inviter}` dans la bienvenue, annonce épinglée) ; classement des meilleurs inviteurs publié chaque dimanche à 18 h avec un prix pour le premier ; `/promo link` affiche le lien permanent.
 
+- **Commandes par message** : demander une action à Oly en langage courant (« oly mute @Lucas 5 min », « oly ajoute l'article Épée à 5000 sur la boutique », « oly montre mon solde »). L'IA choisit la commande ; le bot contrôle ensuite les droits de l'auteur, la cible et les valeurs, puis exécute la vraie commande slash (mêmes vérifications, même hiérarchie de rôles). Confirmation par bouton pour les actions sensibles et dès que la cible n'est pas nommée dans le message. Les ordres du staff sont inscrits au journal. À couper avec `/oly commands`. Non disponibles par message : `/panel`, `/report`.
+
 Prochaines étapes : tableau de bord web (OAuth2 Discord) → panel admin + dashboard web.
 
 ## Commandes disponibles
@@ -82,7 +84,7 @@ cp .env.example .env      # puis remplis DISCORD_TOKEN et DISCORD_CLIENT_ID
 npm start
 ```
 
-Autres scripts : `npm test` (220 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
+Autres scripts : `npm test` (236 tests), `npm run migrate`, `npm run backup`, `npm run deploy`, `npm run schema`.
 
 ## Architecture
 

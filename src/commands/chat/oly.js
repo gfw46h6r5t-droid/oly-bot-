@@ -11,6 +11,8 @@ module.exports = {
     .addSubcommand((s) => s.setName('status').setDescription('État et réglages du chat'))
     .addSubcommand((s) => s.setName('toggle').setDescription('Active ou désactive les réponses')
       .addBooleanOption((o) => o.setName('enabled').setDescription('Activé').setRequired(true)))
+    .addSubcommand((s) => s.setName('commands').setDescription('Autorise ou non les commandes demandées à Oly par message')
+      .addBooleanOption((o) => o.setName('enabled').setDescription('Activé').setRequired(true)))
     .addSubcommand((s) => s.setName('channel').setDescription('Limite Oly à certains salons (vide = partout)')
       .addChannelOption((o) => o.setName('channel').setDescription('Salon').setRequired(true))
       .addBooleanOption((o) => o.setName('remove').setDescription('Retirer ce salon de la liste').setRequired(false)))
@@ -34,12 +36,17 @@ module.exports = {
     if (sub === 'status') {
       const c = (await ctx.settings.get(g)).chat;
       const key = ctx.chat.available();
-      return reply(embeds.info('💬 Chat « Oly »', `État : ${c.enabled ? '✅ activé' : '❌ désactivé'}\nClé API : ${key ? '✅ configurée' : '⚠️ **absente** — ajoute la variable `ANTHROPIC_API_KEY` sur Railway, sinon Oly reste muet'}\nMot déclencheur : **${c.triggerWord}**${c.replyToMentions ? ' (et mentions)' : ''}\nSalons : ${c.channelIds.length ? c.channelIds.map((id) => `<#${id}>`).join(' ') : 'tous'}\nDélai par membre : ${c.cooldownSec} s · Maximum : ${c.maxPerHour}/h\nPersonnalité : ${c.persona ? `> ${c.persona.slice(0, 300)}` : 'par défaut'}`));
+      return reply(embeds.info('💬 Chat « Oly »', `État : ${c.enabled ? '✅ activé' : '❌ désactivé'}\nClé API : ${key ? '✅ configurée' : '⚠️ **absente** — ajoute la variable `ANTHROPIC_API_KEY` sur Railway, sinon Oly reste muet'}\nMot déclencheur : **${c.triggerWord}**${c.replyToMentions ? ' (et mentions)' : ''}\nCommandes par message : ${c.commands ? '✅ oui' : '❌ non'}\nSalons : ${c.channelIds.length ? c.channelIds.map((id) => `<#${id}>`).join(' ') : 'tous'}\nDélai par membre : ${c.cooldownSec} s · Maximum : ${c.maxPerHour}/h\nPersonnalité : ${c.persona ? `> ${c.persona.slice(0, 300)}` : 'par défaut'}`));
     }
     if (sub === 'toggle') {
       const on = o.getBoolean('enabled', true);
       await set('chat.enabled', on ? 'oui' : 'non');
       return reply(embeds.success('Chat', on ? 'Oly répondra quand on prononce son nom.' : 'Oly ne répondra plus dans le chat.'));
+    }
+    if (sub === 'commands') {
+      const on = o.getBoolean('enabled', true);
+      await set('chat.commands', on ? 'oui' : 'non');
+      return reply(embeds.success('Commandes par message', on ? `Écris par exemple « ${(await ctx.settings.get(g)).chat.triggerWord} mute @membre 5 min ». Chacun garde exactement ses droits habituels.` : 'Oly discute, mais n\'exécute plus de commandes.'));
     }
     if (sub === 'channel') {
       const ch = o.getChannel('channel', true);

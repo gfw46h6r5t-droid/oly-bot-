@@ -1,5 +1,6 @@
 'use strict';
 const log = require('../utils/logger');
+const { UserError } = require('../utils/errors');
 
 const WORD = (w) => new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}\\p{N}])`, 'iu');
 
@@ -39,9 +40,9 @@ function createChat(ctx, { llm }) {
     return !!(botId && message.mentions?.repliedUser?.id === botId);
   }
 
-  function rateLimited(guildId, userId, cfg, now) {
+  function rateLimited(guildId, userId, cfg, now, staff = false) {
     const key = `${guildId}:${userId}`;
-    if (now - (lastByUser.get(key) ?? 0) < cfg.cooldownSec * 1000) return true;
+    if (now - (lastByUser.get(key) ?? 0) < (staff ? Math.min(2, cfg.cooldownSec) : cfg.cooldownSec) * 1000) return true;
     const h = hourly.get(guildId) ?? { start: now, n: 0 };
     if (now - h.start > 3_600_000) { h.start = now; h.n = 0; }
     if (h.n >= cfg.maxPerHour) return true;
@@ -61,6 +62,57 @@ function createChat(ctx, { llm }) {
     } catch { return []; }
   }
 
+  /** Message auquel l'auteur répond (« oly mute-le 10 min », « oly ajoute cet article »). */
+  async function quoted(message) {
+    const id = message.reference?.messageId;
+    return id ? message.channel.messages.fetch(id).catch(() => null) : null;
+  }
+
+  /** Texte du message avec des mentions exploitables : @Pseudo (<@id>). */
+  const withIds = (m) => String(m.content ?? '')
+    .replace(/<@!?(\d+)>/g, (x, id) => (id === m.client?.user?.id ? '@Oly' : `${m.mentions?.members?.get?.(id)?.displayName ? `@${m.mentions.members.get(id).displayName} ` : ''}(<@${id}>)`))
+    .replace(/\s+/g, ' ').trim();
+
+  /**
+   * Réponse ou commande : le modèle choisit, puis C.parseCall contrôle droits, cible et valeurs.
+   * Retourne { text } ou { calls } (commandes prêtes à lancer), ou null en cas de panne.
+   */
+  async function decide(message, cfg, access) {
+    const C = require('./commands');
+    const list = C.available(message.client.commands, access, cfg);
+    const [lines, ref] = await Promise.all([history(message, cfg.chat.contextMessages), quoted(message)]);
+    const citation = ref ? `\nMessage cité, de ${name(ref)} (<@${ref.author?.id}>) :\n« ${withIds(ref).slice(0, 500) || (ref.attachments?.size ? '(image ou fichier sans texte)' : '(vide)')} »\n` : '';
+    const prompt = `Discussion récente dans le salon #${message.channel?.name ?? 'général'} (<#${message.channelId ?? message.channel?.id}>) :\n${lines.join('\n') || '(rien avant)'}\n${citation}\nDernier message, de ${name(message)} (<@${message.author.id}>), qui s'adresse à toi :\n« ${withIds(message).slice(0, 800)} »\n\nSi c'est un ordre, utilise l'outil. Sinon écris uniquement ta réponse, sans guillemets ni préfixe.`;
+    const system = [
+      { type: 'text', text: `${RULES}\n\n${C.COMMAND_RULES}\n${C.catalogue(list)}`, cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: cfg.chat.persona || DEFAULT_PERSONA },
+    ];
+    const messages = [{ role: 'user', content: prompt }];
+    let failure = null;
+    for (let round = 0; round < 2; round += 1) {
+      const out = await llm.run({ system, messages, tools: [C.TOOL] });
+      if (!out) return failure ? { text: failure } : null;
+      if (!out.calls.length) return { text: out.text ?? failure };
+      const asked = out.calls.slice(0, 5);
+      const parsed = [];
+      const errors = [];
+      for (const c of asked) {
+        try { parsed.push(await C.parseCall(c.input, { list, message, ref, ctx })); errors.push(null); } catch (err) {
+          if (!(err instanceof UserError)) throw err;
+          errors.push(err.message);
+        }
+      }
+      failure = errors.find(Boolean) ?? null;
+      if (!failure) return { calls: parsed };
+      // Rien n'a été exécuté : le modèle peut corriger, ou demander la précision qui manque.
+      messages.push({ role: 'assistant', content: out.content }, {
+        role: 'user',
+        content: out.calls.map((c, i) => ({ type: 'tool_result', tool_use_id: c.id, is_error: true, content: `Non exécuté. ${errors[i] ?? 'Une autre commande du lot est invalide ; renvoie tout le lot corrigé.'} Corrige si c'est évident, sinon explique-le ou pose la question à la personne.` })),
+      });
+    }
+    return { text: failure };
+  }
+
   /** Traite un message. Retourne le texte envoyé, ou null si le bot n'a rien dit. */
   async function handle(message) {
     const guild = message.guild;
@@ -73,10 +125,40 @@ function createChat(ctx, { llm }) {
     const content = cleanContent(message);
     if (!content) return null;
     const key = `${guild.id}:${message.author.id}`;
-    if (busy.has(key) || rateLimited(guild.id, message.author.id, cfg.chat, ctx.now())) return null;
+    const withCommands = cfg.chat.commands && typeof llm.run === 'function' && !!message.client?.commands;
+    const C = withCommands ? require('./commands') : null; // chargé à la demande : dépend de discord.js
+    const access = withCommands ? C.accessOf(message, cfg) : null;
+    if (busy.has(key) || rateLimited(guild.id, message.author.id, cfg.chat, ctx.now(), access?.mod)) {
+      if (access?.mod) message.react?.('⏳')?.catch?.(() => {}); // un ordre du staff ne doit pas être ignoré en silence
+      return null;
+    }
+    busy.add(key);
+    let calls = null;
+    try {
+      message.channel.sendTyping?.()?.catch?.(() => {});
+      if (withCommands) {
+        const d = await decide(message, cfg, access);
+        const said = sanitize(d?.text);
+        if (d?.calls) calls = d.calls;
+        else if (said) await message.reply({ content: said, allowedMentions: { parse: [], repliedUser: false } });
+        else if (access.mod) message.react?.('⚠️')?.catch?.(() => {});
+        if (!calls) return said || null;
+      }
+    } catch (err) {
+      log.warn(`Chat « Oly » : réponse impossible (${err.message})`);
+      return null;
+    } finally {
+      busy.delete(key);
+    }
+    if (calls) {
+      // Hors du verrou de discussion : une confirmation peut durer 30 s.
+      for (const [n, call] of calls.entries()) {
+        try { await C.execute(call, message, ctx, n); } catch (err) { log.error(`Oly : commande ${call.path} en erreur`, err); }
+      }
+      return calls.map((c) => `/${c.path}`).join(' ');
+    }
     busy.add(key);
     try {
-      message.channel.sendTyping?.().catch(() => {});
       const lines = await history(message, cfg.chat.contextMessages);
       const prompt = `Discussion récente dans le salon #${message.channel?.name ?? 'général'} :\n${lines.join('\n') || '(rien avant)'}\n\nNouveau message de ${name(message)} qui s'adresse à toi :\n« ${content.slice(0, 600)} »\n\nÉcris uniquement ta réponse, sans guillemets ni préfixe.`;
       const system = `${cfg.chat.persona || DEFAULT_PERSONA}\n\n${RULES}`;

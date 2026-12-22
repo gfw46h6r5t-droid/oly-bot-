@@ -78,6 +78,7 @@ module.exports = {
   chat: {
     enabled: true,
     triggerWord: 'oly',
+    commands: true,
     replyToMentions: true,
     channelIds: [],
     cooldownSec: 8,

@@ -136,6 +136,7 @@ module.exports = {
   'modules.chat': S('bool', 'Module Chat « Oly »'),
   'chat.enabled': S('bool', 'Chat : Oly répond quand on prononce son nom'),
   'chat.triggerWord': S('string', 'Chat : mot déclencheur', { max: 30 }),
+  'chat.commands': S('bool', 'Chat : exécuter les commandes demandées à Oly (selon les droits de chacun)'),
   'chat.replyToMentions': S('bool', 'Chat : répondre aussi aux mentions et aux réponses à ses messages'),
   'chat.channelIds': S('snowflakes', 'Chat : salons autorisés (vide = tous)'),
   'chat.cooldownSec': S('int', 'Chat : délai entre deux réponses au même membre (secondes)', { min: 0, max: 600 }),
