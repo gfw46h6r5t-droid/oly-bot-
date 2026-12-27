@@ -22,7 +22,6 @@ const createRob = require('./economy/rob');
 const createStats = require('./stats/stats');
 const createProfile = require('./profile/profile');
 const createGrowth = require('./growth/growth');
-const createAccess = require('./access/access');
 const { createAutomod } = require('./moderation/automod');
 const { createProtection } = require('./moderation/protection');
 const { createChat } = require('./chat/chat');
@@ -58,7 +57,6 @@ function createContext({ db, now = () => Date.now(), llm = createLlm() }) {
   ctx.stats = createStats(ctx);
   ctx.profile = createProfile(ctx);
   ctx.growth = createGrowth(ctx);
-  ctx.access = createAccess(ctx);
   ctx.automod = createAutomod();
   ctx.protection = createProtection();
   ctx.chat = createChat(ctx, { llm });

@@ -4,7 +4,7 @@ const embeds = require('../utils/embeds');
 const { UserError } = require('../utils/errors');
 const { bare } = require('../utils/names');
 const { panelPayload } = require('../tickets/actions');
-const { THEMES, LEVEL_ROLES, RULES_TEXT } = require('./templates');
+const { THEMES, mergeThemes, keyOf, LEVEL_ROLES, RULES_TEXT } = require('./templates');
 
 const BOT_ACCESS = ['ViewChannel', 'SendMessages', 'EmbedLinks', 'AttachFiles', 'ReadMessageHistory'];
 const STAFF_ACCESS = ['ViewChannel', 'SendMessages', 'ReadMessageHistory', 'AttachFiles', 'EmbedLinks'];
@@ -55,64 +55,56 @@ function assertPermissions(guild) {
   if (missing.length) throw new UserError(`Il me manque la permission ${missing.join(' et ')}. Donne-la à mon rôle dans Paramètres du serveur → Rôles, puis relance la commande.`);
 }
 
-/** Ce que /setup va faire, sans rien modifier : catégories, salons (déjà là ou à créer) et rôles. */
-async function plan(ctx, guild, themeId) {
-  const theme = THEMES[themeId];
-  if (!theme) throw new UserError('Thème inconnu.');
+/**
+ * Ce que /setup va faire, sans rien modifier. `off` = éléments retirés par l'admin (clés de salon, « r:mod », « r:support », « r:levels »).
+ * Chaque élément porte `on` ; une catégorie est retenue si au moins un de ses salons l'est.
+ */
+async function plan(ctx, guild, themes, off = new Set()) {
+  if (!themes.length || themes.some((t) => !THEMES[t])) throw new UserError('Choisis au moins un thème.');
   const cfg = await ctx.settings.get(guild.id);
-  const on = (x) => !x.module || cfg.modules[x.module] !== false;
-  const categories = theme.categories.filter(on).map((cat) => ({
-    ...cat,
-    existing: findChannel(guild, cat.name, ChannelType.GuildCategory, { staff: cat.staff }),
-    channels: cat.channels.filter(on).map((c) => ({ ...c, staff: !!cat.staff, existing: findChannel(guild, c.name, typeOf(c), { staff: cat.staff }) })),
-  }));
-  const roles = STAFF_ROLES.map((r) => ({ ...r, configured: cfg.roles[r.setting].filter((id) => guild.roles.cache.has(id)), existing: findRole(guild, r.name) }));
-  const levelRoles = cfg.modules.levels !== false && !(await ctx.levels.listRewards(guild.id)).length;
-  return { theme, categories, roles, levelRoles };
-}
-
-function previewEmbed(p) {
-  const e = embeds.warn(`Créer le serveur « ${p.theme.label} » ?`, 'Je ne supprime, ne renomme et ne déplace rien. ✔️ = existe déjà, je le garde.');
-  for (const c of p.categories) {
-    e.addFields({ name: `${c.name}${c.staff ? ' (privé)' : ''}${c.existing ? ' ✔️' : ''}`, value: c.channels.map((x) => `${x.voice ? '🔈 ' : ''}${x.name}${x.existing ? ' ✔️' : ''}`).join('\n').slice(0, 1024) });
+  const active = (x) => !x.module || cfg.modules[x.module] !== false;
+  const categories = mergeThemes(themes).filter(active).map((cat) => {
+    const channels = cat.channels.filter(active).map((c) => ({ ...c, key: keyOf(c), on: !off.has(keyOf(c)), staff: !!cat.staff, existing: findChannel(guild, c.name, typeOf(c), { staff: cat.staff }) }));
+    return { ...cat, key: bare(cat.name), channels, on: channels.some((c) => c.on), existing: findChannel(guild, cat.name, ChannelType.GuildCategory, { staff: cat.staff }) };
+  }).filter((c) => c.channels.length);
+  const roles = STAFF_ROLES.map((r) => ({ ...r, key: `r:${r.key}`, on: !off.has(`r:${r.key}`), existing: findRole(guild, r.name) }))
+    .filter((r) => !cfg.roles[r.setting].some((id) => guild.roles.cache.has(id))); // déjà configuré : rien à faire
+  if (cfg.modules.levels !== false && !(await ctx.levels.listRewards(guild.id)).length) {
+    roles.push({ key: 'r:levels', name: `⭐ Niveaux ${LEVEL_ROLES.map(([n]) => n).reverse().join(', ')}`, on: !off.has('r:levels'), existing: null });
   }
-  const roles = p.roles.filter((r) => !r.configured.length).map((r) => `${r.name}${r.existing ? ' ✔️' : ''}`);
-  if (p.levelRoles) roles.push(`⭐ Niveau ${LEVEL_ROLES.map(([n]) => n).reverse().join(', ')}`);
-  if (roles.length) e.addFields({ name: 'Rôles', value: roles.join('\n') });
-  e.addFields({ name: 'Réglages du bot', value: 'Bienvenue, départs, niveaux, tickets, signalements et logs seront branchés sur ces salons. Ce qui est déjà réglé ne change pas.' });
-  return e;
+  return { themes, categories, roles };
 }
 
 /**
  * Applique le plan. Chaque élément est indépendant : une erreur est notée et le reste continue,
  * et relancer la commande complète ce qui manque sans créer de doublon.
  */
-async function apply(ctx, guild, themeId, { actorId = 'system', onProgress = async () => {} } = {}) {
+async function apply(ctx, guild, { themes, off = new Set() }, { actorId = 'system', onProgress = async () => {} } = {}) {
   if (running.has(guild.id)) throw new UserError('Une installation est déjà en cours sur ce serveur.');
   running.add(guild.id);
-  try { return await build(ctx, guild, themeId, actorId, onProgress); } finally { running.delete(guild.id); }
+  try { return await build(ctx, guild, themes, off, actorId, onProgress); } finally { running.delete(guild.id); }
 }
 
-async function build(ctx, guild, themeId, actorId, onProgress) {
+async function build(ctx, guild, themes, off, actorId, onProgress) {
   assertPermissions(guild);
-  const p = await plan(ctx, guild, themeId);
+  const p = await plan(ctx, guild, themes, off);
+  const categories = p.categories.filter((c) => c.on);
   const g = guild.id;
-  const reason = `/setup ${themeId}`;
+  const reason = `/setup ${themes.join(' + ')}`;
   const me = guild.members.me;
   const mine = (list) => list.filter((f) => me.permissions.has(f)); // Discord refuse d'accorder un droit que le bot n'a pas
   const out = { created: 0, kept: 0, roles: 0, wired: [], errors: [], channels: {} };
   const attempt = async (label, fn) => { try { return await fn(); } catch (err) { out.errors.push(`${label} : ${hint(err)}`); return null; } };
 
   // 1. Rôles (l'équipe d'abord : ils se retrouvent au-dessus des rôles de niveau)
-  for (const r of p.roles) {
-    if (r.configured.length) continue;
+  for (const r of p.roles.filter((x) => x.on && x.setting)) {
     await attempt(r.name, async () => {
       let role = r.existing;
       if (!role) { role = await guild.roles.create({ name: r.name, color: r.color, hoist: true, permissions: mine(r.permissions), reason }); out.roles += 1; }
       await ctx.settings.set(g, `roles.${r.setting}`, role.id, actorId);
     });
   }
-  if (p.levelRoles) {
+  if (p.roles.some((r) => r.on && r.key === 'r:levels')) {
     for (const [level, color] of LEVEL_ROLES) {
       await attempt(`Rôle niveau ${level}`, async () => {
         const name = `⭐ Niveau ${level}`;
@@ -133,8 +125,8 @@ async function build(ctx, guild, themeId, actorId, onProgress) {
     if (c.mode === 'info') return [{ id: guild.roles.everyone.id, deny: ['SendMessages'] }, ...leads.map((id) => ({ id, allow: mine(['SendMessages']) })), bot];
     return [];
   };
-  for (const [n, cat] of p.categories.entries()) {
-    await onProgress(n, p.categories.length, cat.name);
+  for (const [n, cat] of categories.entries()) {
+    await onProgress(n, categories.length, cat.name);
     let parent = cat.existing;
     if (parent) out.kept += 1;
     else {
@@ -142,7 +134,7 @@ async function build(ctx, guild, themeId, actorId, onProgress) {
       if (parent) out.created += 1;
     }
     if (parent && cat.use) out.channels[cat.use] = { channel: parent, isNew: !cat.existing };
-    for (const c of cat.channels) {
+    for (const c of cat.channels.filter((x) => x.on)) {
       let channel = c.existing;
       if (channel) out.kept += 1;
       else {
@@ -183,9 +175,9 @@ function reportEmbed(out) {
   const lines = [`**${out.created}** salon(s) et catégorie(s) créés, **${out.kept}** déjà là, **${out.roles}** rôle(s) créé(s).`];
   if (out.wired.length) lines.push('', '**Branchés :**', ...out.wired.map((w) => `• ${w}`));
   if (out.errors.length) lines.push('', '**Pas réussi :**', ...out.errors.slice(0, 10).map((x) => `• ${x}`), 'Corrige, puis relance `/setup` : je complète ce qui manque.');
-  lines.push('', '**À toi :** donne les rôles 🔨 Modérateur et 🎧 Support à ton équipe, et ajuste le reste avec `/panel`.');
+  lines.push('', '**À toi :** donne les rôles du staff à ton équipe, et ajuste le reste avec `/panel`.');
   const text = lines.join('\n').slice(0, 4000);
   return out.errors.length ? embeds.warn('Serveur installé en partie', text) : embeds.success('Serveur prêt', text);
 }
 
-module.exports = { plan, apply, previewEmbed, reportEmbed, assertPermissions, findChannel, hint };
+module.exports = { plan, apply, reportEmbed, assertPermissions, findChannel };

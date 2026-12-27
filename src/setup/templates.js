@@ -1,4 +1,6 @@
 'use strict';
+const { bare } = require('../utils/names');
+
 /**
  * Modèles de serveur proposés par /setup. Ajouter un thème = ajouter une entrée dans THEMES.
  * Salon : { name, voice?, mode?, topic?, limit?, slowmode?, module?, use? }
@@ -19,7 +21,8 @@ const community = (...extra) => ({ name: '💬 COMMUNAUTÉ', channels: [
   { name: '😂・memes', topic: 'Le meilleur et surtout le pire.' },
   { name: '⭐・niveaux', mode: 'info', topic: 'Les passages de niveau.', use: 'levels', module: 'levels' },
 ] });
-const BOT = { name: '🤖 BOT', channels: [
+/** `fallback` : catégorie qui cède ses salons si un autre thème choisi les range déjà ailleurs. */
+const BOT = { name: '🤖 BOT', fallback: true, channels: [
   { name: '🤖・commandes', topic: 'Les commandes du bot : /help pour la liste.' },
   { name: '💰・économie', topic: '/work, /daily, /shop, /profile…', module: 'economy' },
   { name: '🎰・casino', topic: '/casino : roulette, blackjack, machines à sous…', module: 'casino' },
@@ -84,6 +87,29 @@ const THEMES = {
   ] },
 };
 
+/**
+ * Réunit plusieurs thèmes : les catégories de même nom fusionnent et chaque salon n'apparaît qu'une fois.
+ * Ordre : informations, communauté, catégories propres aux thèmes, puis bot, support, vocal et staff.
+ */
+function mergeThemes(ids) {
+  const cats = new Map();
+  for (const id of Object.keys(THEMES).filter((k) => ids.includes(k))) {
+    for (const c of THEMES[id].categories) {
+      const cur = cats.get(bare(c.name));
+      if (cur) cur.channels.push(...c.channels); else cats.set(bare(c.name), { ...c, channels: [...c.channels] });
+    }
+  }
+  const rank = (c) => ({ informations: 0, communaute: 1, bot: 3, support: 4, vocal: 5, staff: 6 }[bare(c.name)] ?? 2);
+  const list = [...cats.values()].sort((a, b) => rank(a) - rank(b));
+  const seen = new Set();
+  for (const c of [...list].sort((a, b) => !!a.fallback - !!b.fallback)) {
+    c.channels = c.channels.filter((x) => { const k = keyOf(x); return !seen.has(k) && seen.add(k); });
+  }
+  return list.filter((c) => c.channels.length);
+}
+/** Identifiant stable d'un salon dans la sélection : « t:memes », « v:duo ». */
+const keyOf = (c) => `${c.voice ? 'v' : 't'}:${bare(c.name)}`;
+
 const LEVEL_ROLES = [[50, 0xf0b232], [30, 0xeb459e], [20, 0x9b59b6], [10, 0x5865f2], [5, 0x3ba55d]]; // du plus haut au plus bas
 
 const RULES_TEXT = [
@@ -97,4 +123,4 @@ const RULES_TEXT = [
   '\nLes [règles de Discord](https://discord.com/terms) s\'appliquent aussi ici.',
 ].join('\n');
 
-module.exports = { THEMES, LEVEL_ROLES, RULES_TEXT };
+module.exports = { THEMES, mergeThemes, keyOf, LEVEL_ROLES, RULES_TEXT };

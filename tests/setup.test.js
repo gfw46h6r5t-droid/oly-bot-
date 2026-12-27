@@ -8,7 +8,7 @@ const { loadCommands } = require('../src/systems/commandLoader');
 const { virtualInteraction } = require('../src/chat/virtualInteraction');
 const C = require('../src/chat/commands');
 const { bare } = require('../src/utils/names');
-const { THEMES } = require('../src/setup/templates');
+const { THEMES, mergeThemes, keyOf } = require('../src/setup/templates');
 
 const commands = loadCommands();
 const ALL = ['ManageChannels', 'ManageRoles', 'ViewChannel', 'SendMessages', 'EmbedLinks', 'AttachFiles', 'ReadMessageHistory', 'KickMembers', 'BanMembers', 'ModerateMembers', 'ManageMessages'];
@@ -41,6 +41,43 @@ function world({ perms = ALL, failOn = () => null } = {}) {
 }
 const run = async (ctx, name, opts) => { const i = makeInteraction(ctx, opts); i.client.commands = commands; await commands.get(name).execute(i, ctx); return i; };
 
+/** Lance /setup et joue une suite de clics : [action, argument ou valeurs]. Vérifie chaque écran envoyé à Discord. */
+async function setup(ctx, w, clicks, { theme, admin = true } = {}) {
+  const i = makeInteraction(ctx, { user: A, admin, guild: w.guild, options: { theme } });
+  const screens = [];
+  const show = (p) => { checkScreen(p); screens.push(p); };
+  const reply = i.reply; i.reply = async (p) => { show(p); return reply(p); };
+  i.fetchReply = async () => ({ createMessageComponentCollector: ({ filter }) => {
+    const on = {};
+    const col = { ended: false, on(e, f) { on[e] = f; return col; }, stop(r) { col.ended = true; on.end(new Map(), r); } };
+    setImmediate(() => { // tous les clics arrivent d'un coup, comme quelqu'un de pressé
+      for (const [action, arg] of clicks) {
+        const c = { user: { id: A }, customId: `su:${i.id}|${action}${typeof arg === 'string' ? `|${arg}` : ''}`, values: Array.isArray(arg) ? arg : undefined, update: async (p) => show(p), deferUpdate: async () => {} };
+        assert.equal(filter({ ...c, user: { id: 'autre' } }), false);
+        if (filter(c)) on.collect(c);
+      }
+      if (!clicks.some(([a]) => a === 'create' || a === 'cancel')) setTimeout(() => col.stop('time'), 20);
+    });
+    return col;
+  } });
+  await commands.get('setup').execute(i, ctx);
+  i.screens = screens;
+  return i;
+}
+function checkScreen(p) {
+  assert.ok(p.components.length <= 5, 'cinq lignes au plus');
+  const ids = [];
+  for (const row of p.components) {
+    assert.ok(row.components.length >= 1 && row.components.length <= 5);
+    for (const c of row.components) { ids.push(c.data.customId); assert.ok(c.data.customId.length <= 100); if (c.data.label !== undefined) assert.ok(c.data.label.length >= 1 && c.data.label.length <= 80); if (c.data.options) { assert.equal(row.components.length, 1); assert.ok(c.data.options.length <= 25); } }
+  }
+  assert.equal(new Set(ids).size, ids.length, 'identifiants uniques');
+  const e = p.embeds[0].toJSON();
+  assert.ok((e.fields ?? []).length <= 25);
+  assert.ok(JSON.stringify(e).length < 6000);
+}
+const go = [['create']];
+
 test('modèles : noms valides, sans doublon, dans les limites de Discord', () => {
   for (const [k, t] of Object.entries(THEMES)) {
     const keys = t.categories.flatMap((c) => [`4:${bare(c.name)}`, ...c.channels.map((x) => `${x.voice ? 2 : 0}:${bare(x.name)}`)]);
@@ -56,7 +93,7 @@ test('modèles : noms valides, sans doublon, dans les limites de Discord', () =>
 for (const theme of Object.keys(THEMES)) {
   test(`/setup ${theme} : salons, rôles et réglages, puis aucun doublon au second passage`, async () => {
     const ctx = await makeCtx(); const w = world();
-    let i = await run(ctx, 'setup', { user: A, admin: true, guild: w.guild, options: { theme } });
+    let i = await setup(ctx, w, go, { theme });
     assert.match(i.text(), /Serveur prêt/, i.text());
     const cfg = await ctx.settings.get(G);
     assert.equal(cfg.welcome.channelId, w.byName('bienvenue').id); assert.equal(cfg.welcome.enabled, true);
@@ -79,11 +116,62 @@ for (const theme of Object.keys(THEMES)) {
     assert.deepEqual((await ctx.levels.listRewards(G)).map((r) => r.level), [5, 10, 20, 30, 50]);
     assert.deepEqual(w.sent.map((s) => bare(s.to)).sort(), ['ouvrir un ticket', 'reglement']);
     const before = [w.channels.size, w.roles.size, w.sent.length, JSON.stringify(cfg)];
-    i = await run(ctx, 'setup', { user: A, admin: true, guild: w.guild, options: { theme } });
+    i = await setup(ctx, w, go, { theme });
     assert.match(i.text(), /\*\*0\*\* salon/);
     assert.deepEqual([w.channels.size, w.roles.size, w.sent.length, JSON.stringify(await ctx.settings.get(G))], before);
   });
 }
+
+test('plusieurs thèmes : fusion sans doublon, toutes combinaisons affichables', async () => {
+  const ids = Object.keys(THEMES);
+  const ctx = await makeCtx();
+  for (let m = 1; m < 2 ** ids.length; m += 1) {
+    const themes = ids.filter((_, k) => m & (1 << k));
+    const cats = mergeThemes(themes);
+    const keys = cats.flatMap((c) => c.channels.map(keyOf));
+    assert.equal(new Set(keys).size, keys.length);
+    for (const t of themes) for (const c of THEMES[t].categories.flatMap((x) => x.channels)) assert.ok(keys.includes(keyOf(c)), `${c.name} manque`);
+    // Chaque onglet doit tenir dans les limites de Discord (checkScreen).
+    await setup(ctx, world(), [...cats.map((c) => ['tab', [bare(c.name)]]), ['tab', ['roles']], ['cancel']], { theme: themes[0] });
+    await setup(ctx, world(), [['themes', themes], ...cats.map((c) => ['tab', [bare(c.name)]]), ['cancel']]);
+  }
+  assert.equal(THEMES.gaming.categories.find((c) => bare(c.name) === 'bot').channels.length, 3, 'les modèles ne sont pas modifiés');
+});
+
+test('/setup : plusieurs thèmes, on touche un salon pour l\'enlever, encore pour le remettre', async () => {
+  const ctx = await makeCtx(); const w = world();
+  const i = await setup(ctx, w, [
+    ['themes', ['gaming', 'rp']],
+    ['tab', ['communaute']], ['item', 't:memes'], ['item', 't:medias'], ['item', 't:medias'], // memes enlevé, médias remis
+    ['tab', ['informations']], ['item', 't:departs'],
+    ['tab', ['vocal']], ['all', 'vocal'],
+    ['tab', ['roles']], ['item', 'r:levels'], ['item', 'r:support'],
+    ['create'], ['item', 't:general'], // clic après « Tout créer » : ignoré
+  ]);
+  assert.match(i.text(), /Serveur prêt/);
+  assert.match(JSON.stringify(i.screens.at(-1).embeds[0].toJSON()), /❌ ~~😂・memes~~/);
+  assert.equal(w.byName('memes'), undefined); assert.ok(w.byName('médias')); assert.ok(w.byName('général', 0));
+  assert.ok(w.byName('cherche-joueurs')); assert.ok(w.byName('taverne'), 'les deux thèmes');
+  assert.equal(w.byName('vocal', 4), undefined, 'catégorie vidée : pas créée');
+  assert.equal(w.byName('départs'), undefined);
+  const cfg = await ctx.settings.get(G);
+  assert.equal(cfg.goodbye.enabled, false); assert.equal(cfg.goodbye.channelId, null);
+  assert.equal(cfg.welcome.enabled, true);
+  assert.deepEqual([...w.roles.values()].map((r) => bare(r.name)), ['moderateur']);
+  assert.equal((await ctx.levels.listRewards(G)).length, 0);
+});
+
+test('/setup : sans thème, écran de choix d\'abord ; expiration sans rien créer ; tout enlevé = bouton désactivé', async () => {
+  const ctx = await makeCtx(); let w = world();
+  let i = await setup(ctx, w, []);
+  assert.equal(i.screens[0].components.length, 2);
+  assert.match(i.text(), /expirée/); assert.equal(w.channels.size + w.roles.size, 0);
+  w = world();
+  const cats = mergeThemes(['rp']);
+  i = await setup(ctx, w, [...cats.map((c) => ['all', bare(c.name)]), ['all', 'roles'], ['cancel']], { theme: 'rp' });
+  const create = i.screens.at(-2).components.at(-1).components[0].data;
+  assert.equal(create.disabled, true);
+});
 
 test('/setup garde l\'existant : salons, réglages déjà faits ; un salon « logs » public ne sert pas au staff', async () => {
   const ctx = await makeCtx(); const w = world();
@@ -92,7 +180,7 @@ test('/setup garde l\'existant : salons, réglages déjà faits ; un salon « lo
   const mine = w.addChannel({ name: 'accueil', type: 0 });
   await ctx.settings.set(G, 'welcome.channelId', mine.id);
   await ctx.settings.set(G, 'goodbye.channelId', '10000000000000099'); // salon supprimé depuis
-  const i = await run(ctx, 'setup', { user: A, admin: true, guild: w.guild, options: { theme: 'communaute' } });
+  const i = await setup(ctx, w, go, { theme: 'communaute' });
   assert.match(JSON.stringify(i.out.replies[0].embeds[0].toJSON()), /général ✔️/);
   assert.equal([...w.channels.values()].filter((c) => bare(c.name) === 'general' && c.type === 0).length, 1);
   assert.equal(general.name, 'general');
@@ -106,11 +194,11 @@ test('/setup garde l\'existant : salons, réglages déjà faits ; un salon « lo
 
 test('/setup : annulation, non-admin, permission manquante', async () => {
   const ctx = await makeCtx(); let w = world();
-  await run(ctx, 'setup', { user: A, admin: true, click: 'no', guild: w.guild, options: { theme: 'rp' } });
+  await setup(ctx, w, [['cancel']], { theme: 'rp' });
   assert.equal(w.channels.size + w.roles.size, 0);
-  await assert.rejects(run(ctx, 'setup', { user: A, guild: w.guild, options: { theme: 'rp' } }), /administrateurs/);
+  await assert.rejects(setup(ctx, w, go, { theme: 'rp', admin: false }), /administrateurs/);
   w = world({ perms: ['ViewChannel', 'ManageChannels'] });
-  await assert.rejects(run(ctx, 'setup', { user: A, admin: true, guild: w.guild, options: { theme: 'rp' } }), /Gérer les rôles/);
+  await assert.rejects(setup(ctx, w, go, { theme: 'rp' }), /Gérer les rôles/);
 });
 
 test('/setup : bot sans tous les droits, module coupé, erreur en route puis reprise', async () => {
@@ -118,12 +206,12 @@ test('/setup : bot sans tous les droits, module coupé, erreur en route puis rep
   await ctx.settings.set(G, 'modules.casino', 'non');
   let broken = true;
   const w = world({ perms: ['ManageChannels', 'ManageRoles', 'ViewChannel', 'SendMessages'], failOn: (o) => (broken && bare(o.name) === 'annonces' ? 50013 : null) });
-  let i = await run(ctx, 'setup', { user: A, admin: true, guild: w.guild, options: { theme: 'economie' } });
+  let i = await setup(ctx, w, go, { theme: 'economie' });
   assert.match(i.text(), /installé en partie/); assert.match(i.text(), /annonces : permission manquante/);
   assert.equal(w.byName('casino'), undefined);
   assert.ok(w.byName('meme') ?? w.byName('memes'), 'le reste continue');
   broken = false;
-  i = await run(ctx, 'setup', { user: A, admin: true, guild: w.guild, options: { theme: 'economie' } });
+  i = await setup(ctx, w, go, { theme: 'economie' });
   assert.match(i.text(), /\*\*1\*\* salon/); assert.ok(w.byName('annonces'));
 });
 

@@ -6,7 +6,6 @@ const panel = require('../panel/router');
 const statsRouter = require('../stats/router');
 const profileRouter = require('../profile/router');
 const promo = require('../growth/promo');
-const access = require('../access/gate');
 
 module.exports = {
   name: 'interactionCreate',
@@ -21,10 +20,6 @@ module.exports = {
     }
     if (promo.isPromoComponent(interaction)) {
       try { if (!interaction.inGuild()) throw new UserError('Uniquement sur un serveur.'); await promo.toggleBumper(ctx, interaction); } catch (err) { await handleError(interaction, err, 'promo'); }
-      return undefined;
-    }
-    if (access.isAccessComponent(interaction)) {
-      try { await access.handle(interaction, ctx); } catch (err) { await handleError(interaction, err, 'access'); }
       return undefined;
     }
     if (profileRouter.isProfileComponent(interaction)) {

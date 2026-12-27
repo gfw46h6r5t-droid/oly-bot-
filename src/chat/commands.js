@@ -29,7 +29,7 @@ const DIRECT = new Set([
   'company info', 'company list', 'company create', 'company deposit', 'company withdraw', 'company dissolve',
   'stocks *', 'crypto *', 'invites info', 'invites top', 'invites who', 'invites rewards', 'invites bumps', 'promo setup', 'promo link',
   'automod status', 'automod word-list', 'welcome status', 'welcome variables', 'welcome preview', 'oly status',
-  'setup', 'access setup', 'access off', 'access status', 'channel create', 'channel category', 'channel rename', 'channel delete',
+  'setup', 'channel create', 'channel category', 'channel rename', 'channel delete',
   'ticket open', 'ticket list', 'ticket claim', 'ticket category-list',
 ]);
 const isDirect = (path) => DIRECT.has(path) || DIRECT.has(`${path.split(' ')[0]} *`);
