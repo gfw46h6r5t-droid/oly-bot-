@@ -188,4 +188,4 @@ function reportEmbed(out) {
   return out.errors.length ? embeds.warn('Serveur installé en partie', text) : embeds.success('Serveur prêt', text);
 }
 
-module.exports = { plan, apply, previewEmbed, reportEmbed, assertPermissions, findChannel };
+module.exports = { plan, apply, previewEmbed, reportEmbed, assertPermissions, findChannel, hint };
