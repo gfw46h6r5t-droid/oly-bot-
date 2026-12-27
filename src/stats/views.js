@@ -4,6 +4,7 @@ const embeds = require('../utils/embeds');
 const render = require('../render');
 const { compact, hours } = require('../render/statsScenes');
 const { PERIODS } = require('./stats');
+const { emojisIn, emojiUrl } = require('../utils/emojis');
 
 const VIEWS = {
   overview: { label: 'Vue d\'ensemble', emoji: '📊', desc: 'Messages, vocal, membres et graphique' },
@@ -50,8 +51,7 @@ function emojiInfo(key) {
     const [, , name, id] = key.split(':');
     return { label: `:${name}:`, url: `https://cdn.discordapp.com/emojis/${id}.png?size=64`, text: `<${key.split(':')[1] ? 'a' : ''}:${name}:${id}>` };
   }
-  const cps = [...key].map((c) => c.codePointAt(0).toString(16)).join('-');
-  return { label: key, url: `https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/${cps}.png`, text: key, emojiChar: key };
+  return { label: key, url: emojiUrl(key), text: key, emojiChar: key };
 }
 
 // ── Composants ──
@@ -230,6 +230,13 @@ function fallbackEmbed(view, guild, data) {
   return e.setFooter({ text: `Période : ${data.days ?? 14} derniers jours · fuseau Europe/Paris` });
 }
 
+/** Émojis des noms affichés sur la carte : { « x:🎮 » : image }. */
+function nameEmojis(p) {
+  const names = [p.guildName, p.displayName, p.topText?.name, p.topVoice?.name, p.topUserMsg?.name, p.topUserVoice?.name,
+    ...(p.sections ?? []).flatMap((s) => s.cols.flat().map((r) => r.label))];
+  return Object.fromEntries(emojisIn(...names).slice(0, 40).map((e) => [`x:${e}`, emojiUrl(e)]));
+}
+
 /** Message complet (image ou texte + menu + boutons) pour un état { view, target, days }. */
 async function build(ctx, guild, state) {
   const { view, target, days } = state;
@@ -269,7 +276,7 @@ async function build(ctx, guild, state) {
   }
   const comps = components(state);
   if (useImg) {
-    const buf = await render.render(scene, params, opts);
+    const buf = await render.render(scene, params, { ...opts, images: { ...opts.images, ...nameEmojis(params) } });
     if (buf) {
       const { AttachmentBuilder } = require('discord.js');
       return { content: '', embeds: [], files: [new AttachmentBuilder(buf, { name: 'stats.png' })], attachments: [], components: comps };

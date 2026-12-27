@@ -1,4 +1,5 @@
 'use strict';
+const { UNICODE_EMOJI } = require('../utils/emojis');
 
 const DAY = 86_400_000;
 const TZ = 'Europe/Paris';
@@ -12,7 +13,6 @@ const PERIODS = [7, 14, 30];
 const MOD_ACTIONS = ['warn', 'timeout', 'kick', 'ban'];
 
 const CUSTOM_EMOJI = /<(a?):(\w{2,32}):(\d{15,25})>/g;
-const UNICODE_EMOJI = /(?:[\u{1F1E6}-\u{1F1FF}]{2})|(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*)/gu;
 
 /** Émojis d'un message : clés « c:a?:nom:id » (serveur) ou l'émoji lui-même. 10 au maximum. */
 function emojisOf(text) {

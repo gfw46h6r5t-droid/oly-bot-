@@ -196,3 +196,51 @@ test('/stats : sous-commandes et période', async () => {
   assert.match((await run('community', { period: 30 })).text(), /Sanctions/);
   await assert.rejects(run('user', { user: { id: 'bot', bot: true, username: 'bot' } }), /bots/);
 });
+
+test('raccourcis s?t et s?u : reconnus seulement s\'ils sont le message entier', () => {
+  const { parse } = require('../src/stats/shortcuts');
+  const id = '123456789012345678';
+  for (const x of ['s?t', 'S?T', ' s?top ', 'S? t']) assert.deepEqual(parse(x), { sub: 'top', target: null, period: null }, x);
+  assert.deepEqual(parse('s?u'), { sub: 'user', target: null, period: null });
+  assert.deepEqual(parse(`s?u <@${id}> 7`), { sub: 'user', target: id, period: 7 });
+  assert.deepEqual(parse('s?t 30j'), { sub: 'top', target: null, period: 30 });
+  for (const x of ['s?', 's?tu viens', 'ça va s?t', 'tes?t', 's?t 99', `s?t <@${id}>`, 'st', '', null]) assert.equal(parse(x), null, String(x));
+});
+
+test('s?t et s?u dans le chat : fiche en réponse au message, ni XP ni Oly ; module coupé = message ordinaire', async () => {
+  const messageCreate = require('../src/events/messageCreate');
+  const { _limiter } = require('../src/systems/dispatch');
+  _limiter.hits.clear();
+  const ctx = await makeCtx();
+  const guild = fakeGuild();
+  const BOB = '123456789012345678';
+  guild.members.cache.set(BOB, { id: BOB, displayName: 'Bob', user: { id: BOB, username: 'bob' } });
+  for (let i = 0; i < 3; i += 1) ctx.stats.recordMessage(G, A, '10000000000000001');
+  ctx.stats.recordMessage(G, BOB, '10000000000000001');
+  let oly = 0; ctx.chat = { handle: async () => { oly += 1; } };
+  const say = async (content, author = { id: A, username: 'alice', bot: false }) => {
+    const replies = [];
+    const channel = { id: '10000000000000001', isThread: () => false, sendTyping: async () => {} };
+    const users = new Map([[BOB, { id: BOB, username: 'bob', bot: false }]]);
+    await messageCreate.execute({ id: `m${Math.random()}`, content, guild, author, member: { id: author.id, permissions: { has: () => false }, roles: { cache: new Map() } }, channel, channelId: channel.id,
+      mentions: { users, members: new Map(), roles: new Map() }, client: { user: { id: 'botid' } }, reply: async (p) => { replies.push(p); return { edit: async () => {} }; } }, { ctx, commands });
+    return replies;
+  };
+  const txt = (r) => JSON.stringify(r[0].embeds[0].toJSON());
+  let r = await say('S?t');
+  assert.equal(r.length, 1); assert.match(txt(r), /Classements/); assert.match(txt(r), /<@userA>/); assert.match(txt(r), /14 derniers jours/);
+  assert.equal(r[0].components[0].components[0].data.options.find((o) => o.default).value, 'top', 'menu des classements');
+  r = await say('s?u'); assert.match(txt(r), /Messages : \*\*#1\*\*/);
+  r = await say(`s?u <@${BOB}> 7`); assert.match(txt(r), /Messages : \*\*#2\*\*/); assert.match(txt(r), /7 derniers jours/);
+  assert.equal(oly, 0);
+  assert.equal((await say('s?u', { id: 'autrebot', username: 'b', bot: true })).length, 0);
+  oly = 0;
+  await ctx.settings.set(G, 'modules.stats', 'non');
+  assert.equal((await say('s?t')).length, 0); assert.equal(oly, 1);
+});
+
+test('noms avec émojis : une image par émoji distinct, drapeaux et séquences compris', () => {
+  const { emojisIn, emojiUrl } = require('../src/utils/emojis');
+  assert.deepEqual(emojisIn('OLY 🦩#🇵🇸', '❤️・amour 🦩', null, 'sans #1'), ['🦩', '🇵🇸', '❤']);
+  assert.match(emojiUrl('🇵🇸'), /1f1f5-1f1f8\.png$/);
+});

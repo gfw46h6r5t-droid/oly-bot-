@@ -1,5 +1,6 @@
 'use strict';
 const D = require('./draw');
+const { UNICODE_EMOJI } = require('../utils/emojis');
 
 const { F, text } = D;
 
@@ -18,6 +19,37 @@ function clean(str, fallback = '—') {
     .replace(/^[\s|:・·•\-_.]+|[\s|:・·•\-_]+$/g, '')
     .trim();
   return s || fallback;
+}
+
+/**
+ * Écrit un nom (salon, membre, serveur) avec ses émojis en images ; un émoji sans image est simplement omis.
+ * Retourne la largeur occupée.
+ */
+function name(x, str, X, Y, { font, size, color, baseline = 'alphabetic', maxWidth, imgs = {}, prefix = '', fallback = '—' }) {
+  const parts = [];
+  let last = 0;
+  const words = (s) => { const t = clean(s, ''); if (t) parts.push({ t }); };
+  const raw = String(str ?? '');
+  for (const m of raw.matchAll(UNICODE_EMOJI)) {
+    words(raw.slice(last, m.index));
+    const e = m[0].replace(/\uFE0F/g, '');
+    if (imgs[`x:${e}`]) parts.push({ img: imgs[`x:${e}`] });
+    last = m.index + m[0].length;
+  }
+  words(raw.slice(last));
+  if (!parts.length) parts.push({ t: fallback });
+  if (prefix) { if (parts[0].t) parts[0].t = prefix + parts[0].t; else parts.unshift({ t: prefix }); }
+  const gap = size * 0.24;
+  const mid = baseline === 'middle' ? Y - 1 : Y - size * 0.35;
+  let cx = X;
+  for (const part of parts) {
+    const room = X + maxWidth - cx;
+    if (room < size) break;
+    if (part.img) { x.drawImage(part.img, cx, mid - size / 2, size, size); cx += size + gap; continue; }
+    text(x, part.t, cx, Y, { font, color, baseline, maxWidth: room });
+    cx += Math.min(room, D.measure(x, part.t, font)) + gap;
+  }
+  return cx - gap - X;
 }
 
 const nf2 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
@@ -86,14 +118,14 @@ function icon(x, kind, cx, cy, size, color = T.muted) {
 }
 
 /** Carré arrondi (icône de serveur ou avatar). */
-function squareImg(x, img, X, Y, size, { r = 18, name = '?' } = {}) {
+function squareImg(x, img, X, Y, size, { r = 18, name: label = '?' } = {}) {
   x.save();
   D.roundRect(x, X, Y, size, size, r);
   x.clip();
   if (img) x.drawImage(img, X, Y, size, size);
   else {
     x.fillStyle = T.blue; x.fillRect(X, Y, size, size);
-    text(x, clean(name, '?').charAt(0).toUpperCase(), X + size / 2, Y + size / 2 + 2, { font: F(Math.round(size * 0.5), 'bold'), color: '#fff', align: 'center', baseline: 'middle' });
+    text(x, clean(label, '?').charAt(0).toUpperCase(), X + size / 2, Y + size / 2 + 2, { font: F(Math.round(size * 0.5), 'bold'), color: '#fff', align: 'center', baseline: 'middle' });
   }
   x.restore();
 }
@@ -190,21 +222,21 @@ function rankRow(x, X, Y, w, h, row) {
   const vw = D.measure(x, row.value, vf) + 24;
   D.roundRect(x, X + w - vw - 8, Y + 7, vw, h - 14, 7); x.fillStyle = T.cellHi; x.fill();
   text(x, row.value, X + w - 8 - vw / 2, Y + h / 2 + 1, { font: vf, color: T.head, align: 'center', baseline: 'middle' });
-  text(x, `${row.prefix ?? ''}${clean(row.label, row.prefix ? 'salon' : '')}`.trim(), nx, Y + h / 2 + 1, { font: F(22), color: T.head, baseline: 'middle', maxWidth: w - (nx - X) - vw - 24 });
+  if (!row.label) return; // émoji seul : son image suffit
+  name(x, row.label, nx, Y + h / 2 + 1, { font: F(22), size: 24, color: T.head, baseline: 'middle', maxWidth: w - (nx - X) - vw - 24, imgs: row.imgs, prefix: row.prefix, fallback: row.prefix ? 'salon' : 'Membre' });
 }
 
 /** En-tête commun : image carrée, titre, sous-titre (avec petite icône). */
 function head(x, p, { img, title, subtitle, subImg, badges = [] }) {
   squareImg(x, img, 22, 20, 92, { name: title });
   const tf = F(42, 'bold');
-  text(x, clean(title, 'Membre'), 130, 66, { font: tf, color: T.head, maxWidth: 520 });
+  const tw = name(x, title, 130, 66, { font: tf, size: 42, color: T.head, maxWidth: p.handle ? 400 : 480, imgs: p.imgs, fallback: 'Membre' });
   if (p.handle) {
-    const tw = Math.min(520, D.measure(x, clean(title, 'Membre'), tf));
-    text(x, p.handle, 130 + tw + 14, 66, { font: F(27), color: T.muted, maxWidth: 560 - tw });
+    text(x, p.handle, 130 + tw + 14, 66, { font: F(27), color: T.muted, maxWidth: 470 - tw });
   }
   let sx = 132;
   if (subImg !== undefined) { squareImg(x, subImg, sx, 80, 30, { r: 8, name: subtitle }); sx += 40; }
-  text(x, clean(subtitle, ''), sx, 104, { font: F(24), color: T.muted, maxWidth: 480 });
+  name(x, subtitle, sx, 104, { font: F(24), size: 26, color: T.muted, maxWidth: 440, imgs: p.imgs, fallback: '' });
   let bx = p.W - 22;
   for (const [label, value] of badges.slice().reverse()) {
     const w = 270;
@@ -239,7 +271,7 @@ function statsUser(x, p) {
     icon(x, ic, 62, iy + 30, 34, T.muted);
     if (!ch) { box(x, 100, iy, W2a - 96, 60, { r: 8, fill: T.cell }); text(x, 'Aucune activité', 120, iy + 31, { font: F(21), color: T.faint, baseline: 'middle' }); return; }
     kvRow(x, 100, iy, W2a - 96, 60, '', val.v, { unit: val.u, labelW: 270 });
-    text(x, `${ic === 'msg' ? '#' : ''}${clean(ch, 'salon')}`, 116, iy + 31, { font: F(22, 'bold'), color: T.head, baseline: 'middle', maxWidth: 240 });
+    name(x, ch, 116, iy + 31, { font: F(22, 'bold'), size: 24, color: T.head, baseline: 'middle', maxWidth: 240, imgs: p.imgs, prefix: ic === 'msg' ? '#' : '', fallback: 'salon' });
   };
   chRow(Y2 + 60, 'msg', p.topText?.name, { v: compact(p.topText?.n ?? 0), u: 'messages' });
   chRow(Y2 + 130, 'voice', p.topVoice?.name, { v: hours(p.topVoice?.n ?? 0), u: 'heures' });
@@ -284,16 +316,16 @@ function statsServer(x, p) {
       icon(x, r.kind, X + 40, Y2 + 90 + i * 70, 34, T.muted);
       if (!r.label) { box(x, X + 78, Y2 + 60 + i * 70, Wh - 94, 60, { r: 8, fill: T.cell }); text(x, 'Aucune activité', X + 98, Y2 + 91 + i * 70, { font: F(21), color: T.faint, baseline: 'middle' }); return; }
       kvRow(x, X + 78, Y2 + 60 + i * 70, Wh - 94, 60, '', r.value, { unit: r.unit, labelW: 250 });
-      text(x, r.label, X + 94, Y2 + 91 + i * 70, { font: F(22, 'bold'), color: T.head, baseline: 'middle', maxWidth: 222 });
+      name(x, r.label, X + 94, Y2 + 91 + i * 70, { font: F(22, 'bold'), size: 24, color: T.head, baseline: 'middle', maxWidth: 222, imgs: p.imgs, prefix: r.prefix, fallback: r.fallback });
     });
   };
   half(22, 'Membres les plus actifs', 'trophy', [
-    { kind: 'msg', label: p.topUserMsg && clean(p.topUserMsg.name, 'membre'), value: compact(p.topUserMsg?.n ?? 0), unit: 'messages' },
-    { kind: 'voice', label: p.topUserVoice && clean(p.topUserVoice.name, 'membre'), value: hours(p.topUserVoice?.n ?? 0), unit: 'heures' },
+    { kind: 'msg', label: p.topUserMsg?.name, fallback: 'membre', value: compact(p.topUserMsg?.n ?? 0), unit: 'messages' },
+    { kind: 'voice', label: p.topUserVoice?.name, fallback: 'membre', value: hours(p.topUserVoice?.n ?? 0), unit: 'heures' },
   ]);
   half(22 + Wh + G, 'Salons les plus actifs', 'chart', [
-    { kind: 'msg', label: p.topText && `#${clean(p.topText.name, 'salon')}`, value: compact(p.topText?.n ?? 0), unit: 'messages' },
-    { kind: 'voice', label: p.topVoice && clean(p.topVoice.name, 'salon'), value: hours(p.topVoice?.n ?? 0), unit: 'heures' },
+    { kind: 'msg', label: p.topText?.name, prefix: '#', fallback: 'salon', value: compact(p.topText?.n ?? 0), unit: 'messages' },
+    { kind: 'voice', label: p.topVoice?.name, fallback: 'salon', value: hours(p.topVoice?.n ?? 0), unit: 'heures' },
   ]);
   chart(x, 22, Y2 + PH2 + G, W - 44, 214, p.series);
   footer(x, W, H, p);
@@ -310,7 +342,7 @@ function statsTop(x, p) {
   p.W = W;
   frame(x, W, H);
   squareImg(x, p.iconImg, 22, 20, 80, { name: p.guildName });
-  text(x, clean(p.guildName, 'Serveur'), 118, 58, { font: F(38, 'bold'), color: T.head, maxWidth: 900 });
+  name(x, p.guildName, 118, 58, { font: F(38, 'bold'), size: 38, color: T.head, maxWidth: 900, imgs: p.imgs, fallback: 'Serveur' });
   icon(x, 'trophy', 134, 86, 26, T.muted);
   text(x, p.subtitle, 156, 95, { font: F(24), color: T.muted, maxWidth: 900 });
   let y = 130;
@@ -323,7 +355,7 @@ function statsTop(x, p) {
     s.cols.forEach((col, ci) => {
       const cx = 22 + ci * (cw + 16);
       if (!col.length && ci === 0) { box(x, cx, y, cw, 50, { r: 8, fill: T.cell }); text(x, 'Aucune activité sur la période', cx + 20, y + 26, { font: F(21), color: T.faint, baseline: 'middle' }); }
-      col.forEach((r, i) => rankRow(x, cx, y + i * 58, cw, 50, { ...r, img: r.img ?? p.imgs?.[r.imgKey] ?? null }));
+      col.forEach((r, i) => rankRow(x, cx, y + i * 58, cw, 50, { ...r, img: r.img ?? p.imgs?.[r.imgKey] ?? null, imgs: p.imgs }));
     });
     y += rows * 58 + 4;
   }
@@ -339,7 +371,7 @@ function statsTiles(x, p) {
   p.W = W;
   frame(x, W, H);
   squareImg(x, p.iconImg, 22, 20, 80, { name: p.guildName });
-  text(x, clean(p.guildName, 'Serveur'), 118, 58, { font: F(38, 'bold'), color: T.head, maxWidth: 900 });
+  name(x, p.guildName, 118, 58, { font: F(38, 'bold'), size: 38, color: T.head, maxWidth: 900, imgs: p.imgs, fallback: 'Serveur' });
   text(x, p.subtitle, 120, 95, { font: F(24), color: T.muted, maxWidth: 900 });
   let y = 130;
   const tw = (W - 44 - 3 * 14) / 4;
