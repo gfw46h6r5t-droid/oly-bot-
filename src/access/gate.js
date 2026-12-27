@@ -1,5 +1,5 @@
 'use strict';
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, StringSelectMenuBuilder } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType } = require('discord.js');
 const embeds = require('../utils/embeds');
 const log = require('../utils/logger');
 const { UserError } = require('../utils/errors');
@@ -63,31 +63,39 @@ function rulesPayload(withText) {
   )] };
 }
 
-const menuRow = (roles) => new ActionRowBuilder().addComponents(
-  new StringSelectMenuBuilder().setCustomId('access:pick').setPlaceholder('Choisis ton rôle').setMinValues(1).setMaxValues(1)
-    .addOptions(...roles.map((r) => ({ label: r.name.slice(0, 100), value: r.id }))),
-);
+/**
+ * Un bouton par rôle (25 au plus, la limite de Discord) : un clic le prend, un autre l'enlève.
+ * `owned` = rôles du membre, pour son panneau personnel (vert = tu l'as) ; le panneau public est neutre.
+ */
+function roleRows(roles, owned = null) {
+  const buttons = roles.map((r) => new ButtonBuilder().setCustomId(`access:${owned ? 'mine' : 'role'}:${r.id}`)
+    .setLabel(`${owned?.has(r.id) ? '✓ ' : ''}${r.name}`.slice(0, 80)).setStyle(owned?.has(r.id) ? ButtonStyle.Success : ButtonStyle.Secondary));
+  const rows = [];
+  for (let i = 0; i < buttons.length; i += 5) rows.push(new ActionRowBuilder().addComponents(...buttons.slice(i, i + 5)));
+  return rows;
+}
 
 function rolesPayload(roles, rulesChannelId) {
   const list = roles.map((r) => `• <@&${r.id}>`).join('\n') || '_Aucun rôle à choisir pour le moment._';
   return {
-    embeds: [embeds.info('🎭 Choisis ton rôle', `1. Accepte le règlement dans <#${rulesChannelId}>\n2. Choisis ton rôle ici\n\nLes autres salons s'ouvrent aussitôt.\n\n${list}`)
-      .setFooter({ text: 'Tu peux changer de rôle quand tu veux.' })],
-    components: roles.length ? [menuRow(roles)] : [],
+    embeds: [embeds.info('🎭 Choisis tes rôles', `1. Accepte le règlement dans <#${rulesChannelId}>\n2. Appuie sur les rôles que tu veux : **tu peux en prendre plusieurs**\n\nLes autres salons s'ouvrent dès le premier rôle.\n\n${list}`)
+      .setFooter({ text: 'Tu n\'en veux plus ? Appuie encore dessus pour l\'enlever.' })],
+    components: roleRows(roles),
     allowedMentions: { parse: [] },
   };
 }
 
 const fetchMessage = (channel, id) => (id ? channel.messages.fetch(id).catch(() => null) : null);
 
-/** Met à jour le menu publié, ou le republie s'il a été supprimé. */
-async function refreshMenu(ctx, guild) {
+/** Met à jour le panneau des rôles publié, ou le republie s'il a été supprimé (sauf `repost: false`). */
+async function refreshMenu(ctx, guild, { repost = true } = {}) {
   const state = await ctx.access.get(guild.id);
   const channel = guild.channels.cache.get(state.roles_channel_id);
   if (!channel) return false;
   const payload = rolesPayload(await available(ctx, guild), state.rules_channel_id);
   const old = await fetchMessage(channel, state.roles_message_id);
   if (old) await old.edit(payload);
+  else if (!repost) return false;
   else await ctx.access.save(guild.id, { roles_message_id: (await channel.send(payload)).id });
   return true;
 }
@@ -169,7 +177,7 @@ async function build(ctx, guild, { rulesChannel, rolesChannel, roles, onProgress
   // 2. Les deux salons visibles à l'arrivée
   const info = all(guild.channels.cache).find((c) => c.type === ChannelType.GuildCategory && bare(c.name) === 'informations');
   const rules = await ensureChannel(guild, { given: rulesChannel, savedId: state.rules_channel_id, names: RULES_NAMES, topic: 'À lire et à accepter pour entrer.', parentId: info?.id, reason });
-  const picker = await ensureChannel(guild, { given: rolesChannel, savedId: state.roles_channel_id, names: ROLES_NAMES, topic: 'Choisis ton rôle pour voir les autres salons.', parentId: rules.channel.parentId ?? info?.id, reason });
+  const picker = await ensureChannel(guild, { given: rolesChannel, savedId: state.roles_channel_id, names: ROLES_NAMES, topic: 'Choisis tes rôles pour voir les autres salons.', parentId: rules.channel.parentId ?? info?.id, reason });
 
   // 3. Le bouton et le menu
   const moved = (id, channel) => id !== channel.id;
@@ -239,31 +247,46 @@ async function onAccept(ctx, interaction, state) {
     await give(member, state.member_role_id, 'Règlement accepté');
     return { embeds: [embeds.success('Bienvenue !', 'Les salons sont ouverts.')] };
   }
-  return { embeds: [embeds.success('Règlement accepté', `Dernière étape : choisis ton rôle ci-dessous ou dans <#${state.roles_channel_id}>.`)], components: [menuRow(choices)] };
+  return { embeds: [embeds.success('Règlement accepté', `Dernière étape : choisis un ou plusieurs rôles ci-dessous ou dans <#${state.roles_channel_id}>.`)], components: roleRows(choices, new Set()) };
 }
 
-async function onPick(ctx, interaction, state) {
+/** Prend le rôle, ou l'enlève si le membre l'a déjà. Le premier rôle pris ouvre les salons ; les enlever ensuite ne les referme pas. */
+async function onRole(ctx, interaction, state, roleId) {
   const { guild, member } = interaction;
   const choices = await available(ctx, guild);
-  const role = choices.find((r) => r.id === interaction.values?.[0]);
+  const role = choices.find((r) => r.id === roleId);
   if (!role) throw new UserError('Ce rôle n\'est plus proposé. Choisis-en un autre.');
   const entering = isGated(guild) && !member.roles.cache.has(state.member_role_id);
   if (entering && !(await ctx.access.hasAccepted(guild.id, member.id, member.joinedTimestamp))) {
-    throw new UserError(`Accepte d'abord le règlement dans <#${state.rules_channel_id}>, puis choisis ton rôle.`);
+    throw new UserError(`Accepte d'abord le règlement dans <#${state.rules_channel_id}>, puis choisis tes rôles.`);
   }
-  await give(member, role.id, 'Rôle choisi');
-  for (const r of choices) if (r.id !== role.id && member.roles.cache.has(r.id)) await member.roles.remove(r.id, 'Rôle remplacé').catch((err) => log.warn(`Accès : ancien rôle non retiré (${err.message})`));
-  if (!entering) return { embeds: [embeds.success('Rôle modifié', `Tu as maintenant le rôle <@&${role.id}>.`)] };
-  await give(member, state.member_role_id, 'Règlement accepté et rôle choisi');
-  return { embeds: [embeds.success('Bienvenue !', `Tu as le rôle <@&${role.id}> et les salons sont ouverts.`)] };
+  const owned = new Set(choices.filter((r) => member.roles.cache.has(r.id)).map((r) => r.id)); // calculé ici : le cache de Discord se met à jour en différé
+  const removing = owned.has(role.id) && !entering; // pas encore entré : le clic termine l'entrée au lieu d'enlever le rôle
+  if (removing) {
+    try { await member.roles.remove(role.id, 'Rôle enlevé par le membre'); } catch (err) {
+      log.warn(`Accès : rôle ${role.id} non retiré à ${member.id} (${err.message})`);
+      throw new UserError('Je n\'arrive pas à enlever ce rôle. Préviens un administrateur : mon rôle doit être au-dessus.');
+    }
+    owned.delete(role.id);
+  } else {
+    if (!owned.has(role.id)) await give(member, role.id, 'Rôle choisi');
+    owned.add(role.id);
+  }
+  if (entering) await give(member, state.member_role_id, 'Règlement accepté et rôle choisi');
+  const mine = [...owned].map((id) => `<@&${id}>`).join(', ') || 'aucun';
+  const title = entering ? 'Bienvenue ! Les salons sont ouverts.' : removing ? 'Rôle enlevé' : 'Rôle ajouté';
+  return { embeds: [embeds.success(title, `**Tes rôles :** ${mine}\n\nAppuie sur un rôle pour le prendre, encore une fois pour l'enlever.`)], components: roleRows(choices, owned) };
 }
 
 async function handle(interaction, ctx) {
   if (!interaction.inGuild()) throw new UserError('Uniquement sur un serveur.');
-  await interaction.deferReply({ flags: EPHEMERAL });
+  const [, action, arg] = interaction.customId.split(':');
+  if (action === 'mine') await interaction.deferUpdate(); // panneau personnel : mis à jour sur place
+  else await interaction.deferReply({ flags: EPHEMERAL });
   const state = await ctx.access.get(interaction.guild.id);
   if (isGated(interaction.guild) && !interaction.guild.roles.cache.has(state.member_role_id)) throw new UserError('Le rôle qui ouvre les salons a été supprimé. Demande à un administrateur de relancer `/access setup`.');
-  const payload = await (interaction.customId === 'access:accept' ? onAccept : onPick)(ctx, interaction, state);
+  // « access:pick » : ancien menu déroulant, encore affiché chez certains membres.
+  const payload = action === 'accept' ? await onAccept(ctx, interaction, state) : await onRole(ctx, interaction, state, action === 'pick' ? interaction.values?.[0] : arg);
   return interaction.editReply(payload);
 }
 

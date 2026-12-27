@@ -12,15 +12,15 @@ const ROLE_OPTIONS = ['role1', 'role2', 'role3', 'role4', 'role5'];
 const names = (roles) => roles.map((r) => `<@&${r.id}>`).join(', ');
 
 function setupCommand(s) {
-  s.setName('setup').setDescription('Cache les salons aux nouveaux : règlement à accepter, puis rôle à choisir')
+  s.setName('setup').setDescription('Cache les salons aux nouveaux : règlement à accepter, puis rôles à choisir')
     .addChannelOption((o) => o.setName('rules').setDescription('Salon du règlement (sinon je le trouve ou je le crée)').setRequired(false).addChannelTypes(ChannelType.GuildText))
-    .addChannelOption((o) => o.setName('roles').setDescription('Salon du choix de rôle (sinon je le trouve ou je le crée)').setRequired(false).addChannelTypes(ChannelType.GuildText));
+    .addChannelOption((o) => o.setName('roles').setDescription('Salon du choix des rôles (sinon je le trouve ou je le crée)').setRequired(false).addChannelTypes(ChannelType.GuildText));
   ROLE_OPTIONS.forEach((name, n) => s.addRoleOption((o) => o.setName(name).setDescription(`Rôle à proposer n° ${n + 1}`).setRequired(false)));
   return s;
 }
 
 module.exports = {
-  data: new SlashCommandBuilder().setName('access').setDescription('Accès des nouveaux membres : règlement et choix du rôle')
+  data: new SlashCommandBuilder().setName('access').setDescription('Accès des nouveaux membres : règlement et choix des rôles')
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addSubcommand(setupCommand)
     .addSubcommand((s) => s.setName('role-add').setDescription('Ajoute un rôle au choix')
@@ -43,7 +43,7 @@ module.exports = {
       return send(interaction, ephemeral({ embeds: [embeds.info('🚪 Accès des nouveaux', [
         gate.isGated(guild) ? '✅ Actif : les nouveaux ne voient que le règlement et les rôles.' : '❌ Inactif : tout le monde voit les salons.',
         `Règlement : ${at(state.rules_channel_id)}`,
-        `Choix du rôle : ${at(state.roles_channel_id)}`,
+        `Choix des rôles : ${at(state.roles_channel_id)}`,
         `Rôles au choix : ${names(roles) || 'aucun'}`,
         `Rôle qui ouvre les salons : ${guild.roles.cache.has(state.member_role_id) ? `<@&${state.member_role_id}>` : '⚠️ à créer avec `/access setup`'}`,
       ].join('\n'))] }));
@@ -80,7 +80,7 @@ module.exports = {
     const ok = await confirm(interaction, embeds.warn('Cacher les salons aux nouveaux ?', [
       'À l\'arrivée, un membre ne verra que deux salons :',
       '• le **règlement**, avec un bouton pour l\'accepter ;',
-      `• les **rôles**, pour en choisir un : ${names(offered) || `${gate.DEFAULT_CHOICES.map(([n]) => n).join(', ')} (je les crée)`}.`,
+      `• les **rôles**, pour en choisir un ou plusieurs (un clic pour prendre, un clic pour enlever) : ${names(offered) || `${gate.DEFAULT_CHOICES.map(([n]) => n).join(', ')} (je les crée)`}.`,
       '',
       'Dès que c\'est fait, tous les salons s\'ouvrent.',
       '',

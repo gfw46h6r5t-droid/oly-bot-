@@ -1,6 +1,7 @@
 'use strict';
 const log = require('../utils/logger');
 const { env } = require('../config/env');
+const { refreshMenu } = require('../access/gate');
 
 module.exports = {
   name: 'clientReady',
@@ -10,6 +11,12 @@ module.exports = {
     require('../stats/tracking').resumeVoice(client.ctx, client).then((n) => { if (n) log.info(`Statistiques : ${n} membre(s) déjà en vocal suivis.`); }).catch((e) => log.warn(`Statistiques vocales : reprise impossible (${e.message})`));
     const growth = require('../growth/tracker');
     growth.loadAll(client).then((n) => log.info(`Invitations suivies sur ${n}/${client.guilds.cache.size} serveur(s).`)).catch(() => {});
+    // Panneaux de rôles déjà publiés : remis à jour après une nouvelle version du bot.
+    for (const guild of client.guilds.cache.values()) {
+      refreshMenu(client.ctx, guild, { repost: false })
+        .then((ok) => { if (ok) log.info(`Accès : panneau des rôles à jour (${guild.name}).`); })
+        .catch((e) => log.warn(`Accès : panneau des rôles non mis à jour (${e.message})`));
+    }
     if (!client.growthTimer) {
       client.growthTimer = setInterval(() => { growth.tick(client.ctx, client).catch((e) => log.warn(`Croissance : ${e.message}`)); }, 60_000);
       client.growthTimer.unref?.();

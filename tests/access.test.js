@@ -94,7 +94,7 @@ const run = async (ctx, w, sub, options = {}, extra = {}) => {
 /** Clic d'un membre, en passant par le vrai routeur d'interactions du bot. */
 const click = async (ctx, w, member, customId, values) => {
   const i = makeInteraction(ctx, { user: member.id, guild: w.guild, actor: member });
-  Object.assign(i, { customId, values, isAutocomplete: () => false, isButton: () => !values, isStringSelectMenu: () => !!values, isChatInputCommand: () => false });
+  Object.assign(i, { customId, values, isAutocomplete: () => false, deferUpdate: async () => { i.deferred = true; i.updated = true; }, isButton: () => !values, isStringSelectMenu: () => !!values, isChatInputCommand: () => false });
   await interactionCreate.execute(i, { ctx, commands });
   return i;
 };
@@ -128,17 +128,26 @@ test('/access setup : le nouveau ne voit que règlement et rôles, entre après 
   w.addChannel({ name: 'nouveau' }); assert.deepEqual(w.sees(neo), ['reglement', 'roles']);
 
   const gaming = w.role('Gaming'); const casino = w.role('Casino');
-  let c = await click(ctx, w, neo, 'access:pick', [gaming.id]);
+  let c = await click(ctx, w, neo, `access:role:${gaming.id}`);
   assert.match(c.text(), /Accepte d'abord le règlement/); assert.equal(neo.roles.cache.size, 0);
   c = await click(ctx, w, neo, 'access:accept');
-  assert.match(c.text(), /choisis ton rôle/); assert.match(json(c.last().components), /access:pick/);
+  assert.match(c.text(), /un ou plusieurs rôles/); assert.match(json(c.last().components), /access:mine:/);
   assert.deepEqual(w.sees(neo), ['reglement', 'roles'], 'accepter ne suffit pas');
-  c = await click(ctx, w, neo, 'access:pick', [gaming.id]);
+  c = await click(ctx, w, neo, `access:role:${gaming.id}`);
   assert.match(c.text(), /Bienvenue/); assert.ok(neo.roles.cache.has(gaming.id));
   assert.deepEqual(w.sees(neo), ['general', 'nouveau', 'reglement', 'roles', 'vocal']);
-  // Changer de rôle remplace le précédent et garde l'accès.
-  await click(ctx, w, neo, 'access:pick', [casino.id]);
-  assert.ok(neo.roles.cache.has(casino.id) && !neo.roles.cache.has(gaming.id)); assert.ok(w.sees(neo).includes('general'));
+  // Plusieurs rôles à la fois, un clic de plus pour enlever ; l'accès reste, même sans aucun rôle.
+  c = await click(ctx, w, neo, `access:role:${casino.id}`);
+  assert.match(c.text(), /Rôle ajouté/); assert.ok(!c.updated);
+  assert.ok(neo.roles.cache.has(casino.id) && neo.roles.cache.has(gaming.id));
+  c = await click(ctx, w, neo, `access:mine:${gaming.id}`);
+  assert.match(c.text(), /Rôle enlevé/); assert.ok(c.updated, 'panneau personnel mis à jour sur place');
+  assert.match(json(c.last().components), /✓ 🎰 Casino/); assert.doesNotMatch(json(c.last().components), /✓ 🎮 Gaming/);
+  assert.ok(neo.roles.cache.has(casino.id) && !neo.roles.cache.has(gaming.id));
+  await click(ctx, w, neo, `access:mine:${casino.id}`);
+  assert.ok(!neo.roles.cache.has(casino.id)); assert.ok(w.sees(neo).includes('general'));
+  // Ancien menu déroulant encore affiché : il marche toujours.
+  await click(ctx, w, neo, 'access:pick', [gaming.id]); assert.ok(neo.roles.cache.has(gaming.id));
 });
 
 test('/access setup relancé : aucun doublon, et un nouveau en attente ne passe pas', async () => {
@@ -197,7 +206,7 @@ test('sécurité : rôle de staff, rôle au-dessus du bot, intégration, non-adm
   const gaming = w.role('Gaming'); gaming.permissions = gaming.permissions.add('BanMembers');
   const neo = w.addMember('neo', { joined: ctx.now() });
   await click(ctx, w, neo, 'access:accept');
-  assert.match((await click(ctx, w, neo, 'access:pick', [gaming.id])).text(), /plus proposé/); assert.equal(neo.roles.cache.size, 0);
+  assert.match((await click(ctx, w, neo, `access:role:${gaming.id}`)).text(), /plus proposé/); assert.equal(neo.roles.cache.size, 0);
 });
 
 test('partir et revenir : le règlement est à accepter de nouveau ; plus aucun rôle proposé : accepter suffit', async () => {
@@ -208,7 +217,7 @@ test('partir et revenir : le règlement est à accepter de nouveau ; plus aucun 
   await click(ctx, w, w.members.get('neo'), 'access:accept');
   ctx.advance(60_000);
   const back = w.addMember('neo', { joined: ctx.now() });
-  assert.match((await click(ctx, w, back, 'access:pick', [gaming.id])).text(), /Accepte d'abord/);
+  assert.match((await click(ctx, w, back, `access:role:${gaming.id}`)).text(), /Accepte d'abord/);
   for (const r of await gate.available(ctx, w.guild)) w.roles.delete(r.id);
   assert.match((await click(ctx, w, back, 'access:accept')).text(), /Bienvenue/); assert.ok(w.sees(back).includes('general'));
 });
@@ -242,4 +251,31 @@ test('Oly : /access réservé aux administrateurs, une seule confirmation', asyn
   assert.ok(!C.available(commands, C.accessOf(msg([]), cfg), cfg).has('access setup'));
   const message = msg(['Administrator']); const list = C.available(commands, C.accessOf(message, cfg), cfg);
   assert.equal((await C.parseCall({ commande: 'access setup', options: {} }, { list, message, ref: null, ctx })).needsConfirm, false);
+});
+
+test('entrée interrompue : le clic suivant termine l\'entrée au lieu d\'enlever le rôle ; un rôle hors liste est refusé', async () => {
+  const ctx = await makeCtx(); const { w, mod } = usual();
+  await run(ctx, w, 'setup');
+  const gaming = w.role('Gaming'); const member = w.role('Membre');
+  const neo = w.addMember('neo', { joined: ctx.now() });
+  await click(ctx, w, neo, 'access:accept');
+  w.hooks.add = (uid, r) => (r === member.id ? 50013 : null);
+  assert.match((await click(ctx, w, neo, `access:role:${gaming.id}`)).text(), /Préviens un administrateur/);
+  assert.ok(neo.roles.cache.has(gaming.id)); w.hooks.add = null;
+  await click(ctx, w, neo, `access:role:${gaming.id}`);
+  assert.ok(neo.roles.cache.has(gaming.id) && w.sees(neo).includes('general'));
+  for (const r of [mod, member]) assert.match((await click(ctx, w, neo, `access:role:${r.id}`)).text(), /plus proposé/);
+  assert.ok(!neo.roles.cache.has(mod.id) && neo.roles.cache.has(member.id));
+});
+
+test('panneau des rôles : 25 rôles tiennent en 5 lignes ; au démarrage, mis à jour mais jamais republié', async () => {
+  const ctx = await makeCtx(); const { w } = usual();
+  await run(ctx, w, 'setup');
+  for (let k = 0; k < 22; k += 1) await ctx.access.addChoice(G, w.addRole({ name: `R${k}` }).id);
+  const post = [...w.channel('rôles').posts.values()][0];
+  assert.equal(await gate.refreshMenu(ctx, w.guild, { repost: false }), true);
+  assert.equal(post.payload.components.length, 5); assert.ok(post.payload.components.every((x) => x.components.length === 5));
+  assert.match(json(post.payload), /plusieurs/);
+  w.channel('rôles').posts.clear();
+  assert.equal(await gate.refreshMenu(ctx, w.guild, { repost: false }), false); assert.equal(w.channel('rôles').posts.size, 0);
 });
