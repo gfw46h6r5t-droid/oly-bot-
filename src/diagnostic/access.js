@@ -32,6 +32,14 @@ async function inspect(ctx, client, guild) {
   }
   try {
     const people = [...(await guild.members.fetch()).values()].filter((m) => !m.user.bot);
+    // Droits réels de chacun, tous rôles et exceptions de salon compris.
+    const plain = people.filter((m) => !m.permissions.has('Administrator'));
+    out.plain = plain.length;
+    for (const c of out.channels) {
+      const channel = guild.channels.cache.get(c.id);
+      c.blocked = NEEDS.map(([f, l]) => [l, plain.filter((m) => !channel.permissionsFor(m)?.has(f)).length]).filter(([, n]) => n);
+    }
+    out.timeouts = people.filter((m) => m.isCommunicationDisabled?.()).length;
     out.counts = {
       total: people.length, withRole: memberRole ? people.filter((m) => m.roles.cache.has(memberRole.id)).length : null,
       pending: people.filter((m) => m.pending).length, accepted: (await ctx.db.get('SELECT COUNT(*) AS n FROM access_accepted WHERE guild_id = ?', [guild.id])).n,
@@ -69,11 +77,11 @@ function toLines(r) {
   return [
     `accès fermé=${r.gated} rôle=${r.memberRole} sous le bot=${r.memberRoleBelowBot} vérification=${r.verification}`,
     `droits serveur : @everyone ${none(r.everyone)} | membre ${none(r.member)} | bot ${none(r.bot)}`,
-    `membres : ${JSON.stringify(r.counts)} | rôles au choix : ${r.choices.join(', ') || 'aucun'}`,
+    `membres : ${JSON.stringify(r.counts)} dont ${r.plain} non-admin(s), ${r.timeouts} en timeout | rôles au choix : ${r.choices.join(', ') || 'aucun'}`,
     `restrictions des commandes : ${JSON.stringify(r.restrictions)}`,
     `réglages modifiés : ${r.usage.settings}`,
     `utilisation sur 24 h : économie ${r.usage.economy} | casino ${r.usage.casino} | sanctions ${r.usage.sanctions} | actions ${r.usage.audit}`,
-    ...r.channels.map((c) => `#${c.name} (${c.id}) : membre ${none(c.member)} | bot ${none(c.bot)}`),
+    ...r.channels.map((c) => `#${c.name} (${c.id}) : membre ${none(c.member)} | bot ${none(c.bot)}${c.blocked?.length ? ` | bloqués : ${c.blocked.map(([l, n]) => `${l} ${n}/${r.plain}`).join(', ')}` : ''}`),
   ];
 }
 
