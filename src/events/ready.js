@@ -2,6 +2,7 @@
 const log = require('../utils/logger');
 const { env } = require('../config/env');
 const { refreshMenu } = require('../access/gate');
+const { inspect, toLines } = require('../diagnostic/access');
 
 module.exports = {
   name: 'clientReady',
@@ -16,6 +17,12 @@ module.exports = {
       refreshMenu(client.ctx, guild, { repost: false })
         .then((ok) => { if (ok) log.info(`Accès : panneau des rôles à jour (${guild.name}).`); })
         .catch((e) => log.warn(`Accès : panneau des rôles non mis à jour (${e.message})`));
+    }
+    // Permissions réelles, dans les logs : dit pourquoi un membre ne peut pas utiliser le bot.
+    for (const guild of client.guilds.cache.values()) {
+      inspect(client.ctx, client, guild)
+        .then((r) => { for (const l of toLines(r)) log.info(`Diagnostic · ${l}`); })
+        .catch((e) => log.warn(`Diagnostic impossible (${e.message})`));
     }
     if (!client.growthTimer) {
       client.growthTimer = setInterval(() => { growth.tick(client.ctx, client).catch((e) => log.warn(`Croissance : ${e.message}`)); }, 60_000);
