@@ -3,22 +3,7 @@ const log = require('../utils/logger');
 const { env } = require('../config/env');
 const { refreshMenu } = require('../access/gate');
 const { inspect, toLines } = require('../diagnostic/access');
-
-/**
- * Portée explicite : installées sur le serveur (0) et utilisables dans le serveur (0). Sans cela, Discord reprend le
- * réglage qu'avait l'application à la création des commandes ; en « installation utilisateur », seul son propriétaire les voit.
- */
-const registrationBody = (commands) => [...commands.values()].map((c) => ({ ...c.data.toJSON(), integration_types: [0], contexts: [0] }));
-
-/** « 55 : serveur×51, utilisateur×4 » */
-function reach(collection) {
-  const n = {};
-  for (const c of collection.values()) {
-    const types = [...(c.integrationTypes ?? [])].map((t) => (t === 0 ? 'serveur' : 'utilisateur')).join('+') || 'non précisé';
-    n[types] = (n[types] ?? 0) + 1;
-  }
-  return `${collection.size} · ${Object.entries(n).map(([k, v]) => `${k}×${v}`).join(', ')}`;
-}
+const { registerAll } = require('../systems/registerCommands');
 
 module.exports = {
   name: 'clientReady',
@@ -48,13 +33,7 @@ module.exports = {
     if (client.limited) log.warn('Mode limité : AutoMod et anti-raid inactifs tant que « Server Members Intent » et « Message Content Intent » ne sont pas activés (portail développeur → Bot).');
     if (env.autoDeployCommands) {
       try {
-        const guildId = env.devGuildId || undefined;
-        const before = await client.application.commands.fetch(guildId ? { guildId } : undefined).catch(() => null);
-        if (before) log.info(`Commandes avant mise à jour : ${reach(before)}.`);
-        const saved = await client.application.commands.set(registrationBody(client.commands), guildId);
-        const body = [...saved.values()];
-        log.info(`Commandes après mise à jour : ${reach(saved)}.`);
-        log.info(`${body.length} commandes slash enregistrées ${guildId ? `sur le serveur ${guildId}` : 'globalement'}.`);
+        await registerAll(client);
       } catch (err) {
         log.error('Enregistrement des commandes impossible (le bot continue)', err);
       }
@@ -62,5 +41,3 @@ module.exports = {
     client.scheduler.start();
   },
 };
-module.exports.registrationBody = registrationBody;
-module.exports.reach = reach;

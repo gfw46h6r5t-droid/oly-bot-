@@ -50,6 +50,10 @@ async function inspect(ctx, client, guild) {
     const rules = await client.application.commands.permissions.fetch({ guild });
     out.restrictions = [...rules.entries()].map(([id, list]) => ({ id: id === client.application.id ? 'toutes les commandes' : id, rules: list.map((p) => `${p.permission ? 'autorisé' : 'refusé'} type ${p.type} ${p.id === guild.id ? '@everyone' : guild.roles.cache.get(p.id)?.name ?? guild.channels.cache.get(p.id)?.name ?? p.id}`) }));
   } catch (err) { out.restrictions = { error: err.message }; }
+  try {
+    const own = [...(await guild.fetchIntegrations()).values()].find((i) => i.application?.id === client.application.id);
+    out.scopes = own ? (own.scopes ?? []).join('+') || 'non précisés' : 'intégration introuvable';
+  } catch (err) { out.scopes = err.message; }
   out.usage = await usage(ctx, guild);
   return out;
 }
@@ -78,7 +82,7 @@ function toLines(r) {
     `accès fermé=${r.gated} rôle=${r.memberRole} sous le bot=${r.memberRoleBelowBot} vérification=${r.verification}`,
     `droits serveur : @everyone ${none(r.everyone)} | membre ${none(r.member)} | bot ${none(r.bot)}`,
     `membres : ${JSON.stringify(r.counts)} dont ${r.plain} non-admin(s), ${r.timeouts} en timeout | rôles au choix : ${r.choices.join(', ') || 'aucun'}`,
-    `restrictions des commandes : ${JSON.stringify(r.restrictions)}`,
+    `restrictions des commandes : ${JSON.stringify(r.restrictions)} | autorisations du bot : ${r.scopes}`,
     `réglages modifiés : ${r.usage.settings}`,
     `utilisation sur 24 h : économie ${r.usage.economy} | casino ${r.usage.casino} | sanctions ${r.usage.sanctions} | actions ${r.usage.audit}`,
     ...r.channels.map((c) => `#${c.name} (${c.id}) : membre ${none(c.member)} | bot ${none(c.bot)}${c.blocked?.length ? ` | bloqués : ${c.blocked.map(([l, n]) => `${l} ${n}/${r.plain}`).join(', ')}` : ''}`),
