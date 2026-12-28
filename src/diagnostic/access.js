@@ -42,7 +42,25 @@ async function inspect(ctx, client, guild) {
     const rules = await client.application.commands.permissions.fetch({ guild });
     out.restrictions = [...rules.entries()].map(([id, list]) => ({ id: id === client.application.id ? 'toutes les commandes' : id, rules: list.map((p) => `${p.permission ? 'autorisé' : 'refusé'} type ${p.type} ${p.id === guild.id ? '@everyone' : guild.roles.cache.get(p.id)?.name ?? guild.channels.cache.get(p.id)?.name ?? p.id}`) }));
   } catch (err) { out.restrictions = { error: err.message }; }
+  out.usage = await usage(ctx, guild);
   return out;
+}
+
+/** Réglages modifiés, et preuves d'utilisation du bot sur 24 h (nombres seulement, sans identité). */
+async function usage(ctx, guild) {
+  const g = guild.id;
+  const since = ctx.now() - 86_400_000;
+  const users = async (sql) => (await ctx.db.all(sql, [g, since])).map((r) => r.id);
+  const staff = (id) => id === guild.ownerId || guild.members.cache.get(id)?.permissions.has('Administrator') === true;
+  const count = (ids) => `${ids.filter((id) => !staff(id)).length} membre(s), ${ids.filter(staff).length} admin(s)`;
+  const row = await ctx.db.get('SELECT data FROM guild_settings WHERE guild_id = ?', [g]);
+  return {
+    settings: row?.data ?? '{}',
+    economy: count(await users('SELECT DISTINCT user_id AS id FROM transactions WHERE guild_id = ? AND created_at >= ?')),
+    casino: count(await users('SELECT DISTINCT user_id AS id FROM casino_games WHERE guild_id = ? AND created_at >= ?')),
+    sanctions: (await ctx.db.all('SELECT action, auto, COUNT(*) AS n FROM mod_cases WHERE guild_id = ? AND created_at >= ? GROUP BY action, auto', [g, since])).map((r) => `${r.action}${r.auto ? ' auto' : ''}×${r.n}`).join(', ') || 'aucune',
+    audit: (await ctx.db.all('SELECT action, COUNT(*) AS n FROM audit_log WHERE guild_id = ? AND created_at >= ? GROUP BY action ORDER BY n DESC LIMIT 15', [g, since])).map((r) => `${r.action}×${r.n}`).join(', ') || 'rien',
+  };
 }
 
 /** Résumé pour les logs : une ligne par information. */
@@ -53,6 +71,8 @@ function toLines(r) {
     `droits serveur : @everyone ${none(r.everyone)} | membre ${none(r.member)} | bot ${none(r.bot)}`,
     `membres : ${JSON.stringify(r.counts)} | rôles au choix : ${r.choices.join(', ') || 'aucun'}`,
     `restrictions des commandes : ${JSON.stringify(r.restrictions)}`,
+    `réglages modifiés : ${r.usage.settings}`,
+    `utilisation sur 24 h : économie ${r.usage.economy} | casino ${r.usage.casino} | sanctions ${r.usage.sanctions} | actions ${r.usage.audit}`,
     ...r.channels.map((c) => `#${c.name} (${c.id}) : membre ${none(c.member)} | bot ${none(c.bot)}`),
   ];
 }

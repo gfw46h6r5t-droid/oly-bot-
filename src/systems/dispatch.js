@@ -14,6 +14,7 @@ setInterval(() => limiter.sweep(), 60_000).unref?.();
 async function handleError(interaction, err, cmdName) {
   let payload;
   if (err instanceof UserError) {
+    log.info(`Refus /${cmdName} : ${String(err.message).replace(/\s+/g, ' ').slice(0, 160)}`); // sans identité : sert à comprendre « ça ne marche pas »
     payload = ephemeral({ embeds: [embeds.error(err.message)], components: [] });
   } else {
     const ref = crypto.randomBytes(3).toString('hex');
